@@ -1419,7 +1419,7 @@
     "timeline.tooltip.noPermission": "Vous n'êtes pas autorisé à modifier les heures de démarrage des ^Ordres|order^",
     "timeline.message.invalidTime": "Entrez l'heure au format hh:mm ou hh:mm:ss",
     "timeline.message.nothingToMove": "Il n'est pas nécessaire de modifier l'heure de démarrage de l'^Ordre|order^",
-    "timeline.label.confirmModify": "Les heures de démarrage des Ordres suivants seront modifiés :",
+    "timeline.label.confirmModify": "Les heures de démarrage des Ordres pour les Workflows suivants seront modifiés :",
     "timeline.button.confirm": "Confirmer",
     "timeline.label.perCycle": "par cycle",
     "timeline.status.onTime": "À l'heure",

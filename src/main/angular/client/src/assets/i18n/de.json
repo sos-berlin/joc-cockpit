@@ -1419,7 +1419,7 @@
     "timeline.tooltip.noPermission": "Sie haben keine Berechtigung Startzeiten der ^Aufträge|order^ zu ändern",
     "timeline.message.invalidTime": "Zeit eingeben im Format hh:mm oder hh:mm:ss",
     "timeline.message.nothingToMove": "Die Startzeiten der ^Aufträge|order^ benötigen keine Änderung",
-    "timeline.label.confirmModify": "Die Startzeit folgender Aufträge wird geändert:",
+    "timeline.label.confirmModify": "Die Startzeiten der Aufträge folgender Arbeitsabläufe werden geändert:",
     "timeline.button.confirm": "Bestätigen",
     "timeline.label.perCycle": "Pro Zyklus",
     "timeline.status.onTime": "Pünktlich",
