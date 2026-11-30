@@ -220,3 +220,9 @@ $tl-none: #8a8aa8;
   padding-bottom: 4px;
   margin-bottom: 4px;
 }
+
+// opened Critical Path while its time consumption is loaded
+.tl-loading {
+  padding: 8px 0;
+  opacity: 0.8;
+}

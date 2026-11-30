@@ -27,6 +27,7 @@
         </span>
         <span>{{ time(r.timing.start) }}</span>
         <span [class.tl-warn]="timeStatus(r) === 'delayed' || timeStatus(r) === 'cannotComplete'">
+          @if (r.statsLoaded) {
           {{ time(r.timing.estEnd) }}
           @if (r.timing.interventionNeeded && r.timing.estEnd !== null) {
             <i class="fa fa-exclamation-triangle tl-warn" [appRichTooltip]="'dailyPlan.timeline.tooltip.interventionAssumed' | translate"></i>
@@ -34,12 +35,20 @@
           @if (r.timing.noData) {
             <i class="fa fa-question-circle text-muted" [appRichTooltip]="'dailyPlan.timeline.tooltip.noData' | translate"></i>
           }
+          } @else {
+            —
+          }
         </span>
         <span>{{ time(r.target) }}</span>
-        <span [class.tl-warn]="(delay(r) || 0) > 0" [class.tl-ok]="delay(r) !== null && delay(r) <= 0">{{ delayText(r) }}</span>
-        <span>{{ r.timing.chain.length > 0 ? duration(r.timing.netMs) : '—' }}</span>
-        <span>{{ r.timing.estEnd !== null ? duration(r.timing.grossMs) : '—' }}</span>
-        <span [class.tl-saving]="r.timing.savingMs > 0">{{ r.timing.estEnd !== null ? duration(r.timing.savingMs) : '—' }}</span>
+        @if (r.statsLoaded) {
+          <span [class.tl-warn]="(delay(r) || 0) > 0" [class.tl-ok]="delay(r) !== null && delay(r) <= 0">{{ delayText(r) }}</span>
+          <span>{{ r.timing.chain.length > 0 ? duration(r.timing.netMs) : '—' }}</span>
+          <span>{{ r.timing.estEnd !== null ? duration(r.timing.grossMs) : '—' }}</span>
+          <span [class.tl-saving]="r.timing.savingMs > 0">{{ r.timing.estEnd !== null ? duration(r.timing.savingMs) : '—' }}</span>
+        } @else {
+          <!-- not determined yet: the time consumption is loaded when the Critical Path is opened -->
+          <span>—</span><span>—</span><span>—</span><span>—</span>
+        }
       </div>
 
       @if (expanded.has(r.id)) {
@@ -51,7 +60,10 @@
             </a>
           </div>
 
-          @if (r.timing.rows.length > 0 && gantt(r); as g) {
+          @if (!r.statsLoaded) {
+            <div class="tl-loading"><i class="fa fa-spinner fa-spin m-r-xs"></i>{{ 'common.label.loading' | translate }}</div>
+          }
+          @if (r.statsLoaded && r.timing.rows.length > 0 && gantt(r); as g) {
             <div class="tl-gantt-wrap">
               <svg [attr.viewBox]="'0 0 ' + g.width + ' ' + g.height" class="tl-gantt" role="img"
                    [attr.aria-label]="('dailyPlan.timeline.label.ganttOf' | translate) + ' ' + r.title">
@@ -90,6 +102,7 @@
             </div>
           }
 
+          @if (r.statsLoaded) {
           <a class="tl-link tl-wf-toggle" role="button" tabindex="0" [attr.aria-expanded]="isWorkflowsOpen(r.id)"
              (click)="toggleWorkflows(r.id)" (keydown.enter)="toggleWorkflows(r.id)">
             <i class="fa" [ngClass]="isWorkflowsOpen(r.id) ? 'fa-caret-down' : 'fa-caret-right'"></i>
@@ -157,6 +170,7 @@
               </div>
             }
           </div>
+          }
           }
 
           @if (canPlanTarget(r)) {
