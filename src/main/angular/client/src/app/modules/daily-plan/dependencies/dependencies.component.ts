@@ -206,6 +206,10 @@ const VIEW_MODE_KEY = 'dailyPlanDependenciesView';
  * elements) blocks the browser for seconds, while building the step list itself takes milliseconds.
  */
 const STEP_PAGE = 50;
+/** minimum time between two reloads caused by events: the Timeline is updated in cycles (Andreas: ~30 s) */
+const EVENT_RELOAD_MS = {dependencies: 10000, timeline: 30000};
+/** events come in bursts: wait this long after the first one before reloading */
+const EVENT_SETTLE_MS = 2000;
 /**
  * JOC-2343: time consumption statistics are calculated by the server on the fly from the order history;
  * they change slowly, so they are cached for 10 minutes per Plan day (not requested on every event).
@@ -324,6 +328,19 @@ export class DependenciesComponent {
   private searchSubscription: Subscription;
   private searchInput$ = new Subject<string>();
   private refreshTimer: any;
+  /**
+   * Reload control (load tests: events arrive every 2-3 s while orders run; a reload with many orders takes
+   * longer, so reloads piled up, the view showed the spinner only and the backend was flooded):
+   * - never two reloads at the same time: an event during a reload only queues one more reload,
+   * - reloads caused by events keep a minimum interval (EVENT_RELOAD_MS),
+   * - the spinner is shown for a new day only; later reloads keep the shown data until the new data is there,
+   * - user actions (another day, Post Notice, Modify start times) reload at once; an older response that
+   *   arrives later is ignored (loadSeq).
+   */
+  private snapshotLoading = false;
+  private reloadQueued = false;
+  private lastLoadEnd = 0;
+  private loadSeq = 0;
   workflowData: any;
   totalWorkflows: number = 0;
   totalNotices: number = 0;
@@ -374,6 +391,8 @@ export class DependenciesComponent {
   private timeConsumption = new Map<string, WorkflowDurations>();
   private timeConsumptionDay: string | null = null;
   private timeConsumptionAt = 0;
+  /** workflows whose time consumption is being requested (no second request for the same workflows) */
+  private statsPending = new Set<string>();
   private timelineCache = new Map<string, { timing: PathTiming; plan: TargetPlan | null }>();
   private pendingFocus: string | null = null;
   /** number of steps rendered per opened Critical Path (STEP_PAGE steps at first) */
@@ -533,7 +552,8 @@ export class DependenciesComponent {
     this.cd.markForCheck();
   }
 
-  private loadSelectedDay(): void {
+  /** background = reload caused by events (keeps the shown data, may be skipped while loading) */
+  private loadSelectedDay(background = false): void {
     if (!this.plansKnown) {
       this.selectedDayPending = true;
       return;
@@ -545,7 +565,7 @@ export class DependenciesComponent {
       this.planSchemaId = plan.planSchemaId;
       this.isClosed = plan.isClosed;
       this.isOpen = plan.isOpen;
-      this.loadAdditionaSnapshotlData();
+      this.loadAdditionaSnapshotlData(background);
     } else {
       this.planSchemaId = null;
       this.isClosed = false;
@@ -853,7 +873,7 @@ export class DependenciesComponent {
 
   // ===================================================================== loading
 
-  loadAdditionaSnapshotlData() {
+  loadAdditionaSnapshotlData(background = false) {
     const day = this.coreService.getStringDate(this.selectedDate);
     this.loadData('workflows/boards/snapshot', {
       controllerId: this.schedulerId,
@@ -861,7 +881,7 @@ export class DependenciesComponent {
       noticeSpaceKeys: [day],
       // without it the response has no `orders` part: no order details, no failed orders
       includeOrders: true
-    }, day);
+    }, day, background);
   }
 
   /**
@@ -905,13 +925,18 @@ export class DependenciesComponent {
    * Plan day for TIME_CONSUMPTION_TTL: event-driven reloads only request workflows not yet known.
    * Errors leave the workflows without data ("no data"); the view must not break.
    */
-  private loadTimeConsumption(day: string, workflowPaths: string[]): Observable<boolean> {
+  /** Empties the statistics cache for another Plan day or after TIME_CONSUMPTION_TTL. */
+  private expireTimeConsumption(day: string): void {
     const expired = Date.now() - this.timeConsumptionAt > TIME_CONSUMPTION_TTL;
     if (day !== this.timeConsumptionDay || expired) {
       this.timeConsumption.clear();
       this.timeConsumptionDay = day;
       this.timeConsumptionAt = Date.now();
     }
+  }
+
+  private loadTimeConsumption(day: string, workflowPaths: string[]): Observable<boolean> {
+    this.expireTimeConsumption(day);
     const missing = Array.from(new Set(workflowPaths)).filter(p => !this.timeConsumption.has(p));
     if (missing.length === 0) {
       return of(true);
@@ -1110,24 +1135,42 @@ export class DependenciesComponent {
    * Always asks the API: dependencies are resolved live from the Controller and change
    * whenever orders are added or cancelled, so responses are never reused.
    */
-  private loadData(url: string, body: any, planDay?: string): void {
-    this.isLoaded = false;
+  private loadData(url: string, body: any, planDay?: string, background = false): void {
+    if (background && this.snapshotLoading) {
+      // an event reload while loading: run once more afterwards
+      this.reloadQueued = true;
+      return;
+    }
+    if (!background) {
+      // a user action replaces a pending event reload
+      clearTimeout(this.refreshTimer);
+      this.refreshTimer = null;
+    }
+    const seq = ++this.loadSeq;
+    this.snapshotLoading = true;
+    // spinner only for another day (or the first load); a reload of the same day keeps the shown data
+    if (!planDay || planDay !== this.lastPlanDay || !this.model) {
+      this.isLoaded = false;
+    }
     const started = performance.now();
     const snapshot$: Observable<any> = this.coreService.post(url, body);
     // the Controller's orders are requested for the workflows of the snapshot, so after it
-    // and the order history, to recognise workflows whose orders completed (fulfilled Critical Paths)
+    // and the order history, to recognise workflows whose orders completed (fulfilled Critical Paths).
+    // Time consumption statistics are not loaded here: only for opened Critical Paths (Timeline).
     type Loaded = [any, any[] | null, Set<string> | null];
     const request: Observable<Loaded> = planDay
       ? snapshot$.pipe(switchMap(res => {
         const paths = this.snapshotWorkflowPaths(res);
-        // Timeline: time consumption of the workflows (cached; nothing is requested in the Dependencies view)
-        const durations$ = this.mode === 'timeline' ? this.loadTimeConsumption(planDay, paths) : of(true);
-        return forkJoin([this.loadControllerOrders(planDay, paths), this.loadOrderHistory(planDay, paths), durations$])
+        return forkJoin([this.loadControllerOrders(planDay, paths), this.loadOrderHistory(planDay, paths)])
           .pipe(map(([items, done]) => [res, items, done] as Loaded));
       }))
       : snapshot$.pipe(map(res => [res, null, null] as Loaded));
     request.pipe(takeUntil(this.depPendingHTTPRequests$)).subscribe({
       next: ([res, controllerOrders, completedPaths]) => {
+        if (seq !== this.loadSeq) {
+          // a newer load (user action) was started meanwhile: this response is outdated
+          return;
+        }
         const received = performance.now();
         this.isLoaded = true;
         if (planDay && planDay !== this.lastPlanDay) {
@@ -1149,12 +1192,63 @@ export class DependenciesComponent {
         console.debug(`[Dependencies] ${url}: request ${this.lastPerf.requestMs} ms, build ${this.lastPerf.buildMs} ms, ` +
           `${this.lastPerf.workflows} workflows, ${this.lastPerf.dependencies} dependencies, ${this.lastPerf.paths} critical paths`);
         this.cd.markForCheck();
+        this.loadFinished(seq);
+        if (this.mode === 'timeline' && planDay) {
+          this.loadOpenedStatistics(planDay);
+        }
       },
       error: () => {
-        this.isLoaded = true;
-        this.cd.markForCheck();
+        if (seq === this.loadSeq) {
+          this.isLoaded = true;
+          this.cd.markForCheck();
+        }
+        this.loadFinished(seq);
       }
     });
+  }
+
+  /**
+   * Time consumption statistics only for the opened Critical Paths (Andreas, load tests): the overview does
+   * not need them, and requesting them for all workflows of all Critical Paths was too slow under load.
+   * Requests only workflows not cached yet (and not already requested); recalculates the shown page after.
+   */
+  private loadOpenedStatistics(day: string): void {
+    if (this.mode !== 'timeline' || !this.model) {
+      return;
+    }
+    // first expire the cache (another day, or older than TIME_CONSUMPTION_TTL), so that opened Critical
+    // Paths get current statistics again
+    this.expireTimeConsumption(day);
+    const paths = new Set<string>();
+    this.model.groups.filter(g => this.expandedGroups.has(g.id)).forEach(g => g.nodes.forEach(p => {
+      if (this.durationsOf(p) === undefined && !this.statsPending.has(p)) {
+        paths.add(p);
+      }
+    }));
+    if (paths.size === 0) {
+      return;
+    }
+    const list = Array.from(paths);
+    list.forEach(p => this.statsPending.add(p));
+    this.loadTimeConsumption(day, list).subscribe(() => {
+      list.forEach(p => this.statsPending.delete(p));
+      this.timelineCache.clear();
+      this.updatePage();
+      this.cd.markForCheck();
+    });
+  }
+
+  /** End of a load: run the reload queued by events meanwhile (with the minimum interval). */
+  private loadFinished(seq: number): void {
+    if (seq !== this.loadSeq) {
+      return;
+    }
+    this.snapshotLoading = false;
+    this.lastLoadEnd = Date.now();
+    if (this.reloadQueued) {
+      this.reloadQueued = false;
+      this.scheduleEventReload();
+    }
   }
 
   /** Builds the model from the current response; paging, search and opening a path reuse it. */
@@ -1858,9 +1952,15 @@ export class DependenciesComponent {
     const facts = new Map<string, WorkflowFacts>();
     const noOrderAtAll = g.state === 'none' && !v.order.some(n => n.completed);
     v.order.forEach(n => {
-      const orders = (n.orderIds || []).map(id => this.getOrderDetails(id)).filter(Boolean)
-        .sort((a: any, b: any) => (a.scheduledFor ?? Infinity) - (b.scheduledFor ?? Infinity));
-      const first: any = orders[0] || null;
+      // the first order of the day (earliest planned start) in one pass: with thousands of orders per
+      // workflow, looking up and sorting all of them on every recalculation is too slow
+      let first: any = null;
+      for (const id of n.orderIds || []) {
+        const o: any = this.getOrderDetails(id);
+        if (o && (!first || (o.scheduledFor ?? Infinity) < (first.scheduledFor ?? Infinity))) {
+          first = o;
+        }
+      }
       const hist = this.historyTimes.get(n.path);
       facts.set(n.path, {
         avgMs: this.durationsOf(n.path)?.avgMs ?? null,
@@ -1900,6 +2000,7 @@ export class DependenciesComponent {
     const reasonKey = new Map<string, string>();
     const orderCount = new Map<string, number>();
     const durations = new Map<string, WorkflowDurations>();
+    let statsLoaded = true;
     v.order.forEach(n => {
       names.set(n.path, this.getFormattedPath(n.path));
       stateClass.set(n.path, this.stateClass(n));
@@ -1908,6 +2009,8 @@ export class DependenciesComponent {
       const du = this.durationsOf(n.path);
       if (du) {
         durations.set(n.path, du);
+      } else {
+        statsLoaded = false;
       }
     });
     const ends = g.ends.length ? g.ends : g.nodes;
@@ -1919,26 +2022,27 @@ export class DependenciesComponent {
       severity: this.groupSeverity(g),
       timing, plan,
       target: this.timelineTargets.get(g.id) ?? null,
-      names, stateClass, reasonKey, orderCount, durations
+      names, stateClass, reasonKey, orderCount, durations, statsLoaded
     };
   }
 
   /**
-   * Target completion "hh:mm" on the selected Plan day; a time before the path's start means the next
-   * day (e.g. a path starting 22:00 with target 06:00).
+   * Target completion "hh:mm[:ss]" on the selected Plan day; "24:00[:00]" is the end of the Plan day.
+   * Only if this time is already in the past, the next day is meant (e.g. at 23:30 a target of 06:00).
+   * Before, a time earlier than the path's start was taken as the next day: a target to complete EARLIER
+   * than planned became a target ~22 hours later (Delay -22:08 h, Orders moved to the next day).
    */
   setTimelineTarget(e: { id: string; time: string }): void {
     const g = this.model?.groups.find(x => x.id === e.id);
     if (!g) {
       return;
     }
-    // hh:mm or hh:mm:ss
+    // hh:mm or hh:mm:ss; hour 24 rolls over to midnight at the end of the Plan day
     const [h, m, sec] = e.time.split(':').map(Number);
     const day = new Date(this.selectedDate);
     day.setHours(h, m, sec || 0, 0);
     let target = day.getTime();
-    const start = this.timelineOf(g).timing.start;
-    if (start !== null && target < start) {
+    if (target < Date.now()) {
       target += 24 * 3600000;
     }
     this.timelineTargets.set(g.id, target);
@@ -2060,6 +2164,9 @@ export class DependenciesComponent {
     const g = this.model?.groups.find(x => x.id === id);
     if (g) {
       this.toggleGroup(g);
+      if (this.isExpanded(g)) {
+        this.loadOpenedStatistics(this.coreService.getStringDate(this.selectedDate));
+      }
     }
   }
 
@@ -2102,6 +2209,7 @@ export class DependenciesComponent {
     if (!this.isExpanded(g)) {
       this.toggleGroup(g);
     }
+    this.loadOpenedStatistics(this.coreService.getStringDate(this.selectedDate));
     this.cd.markForCheck();
     this.scrollToCriticalPath(g.id);
     return true;
@@ -2914,6 +3022,31 @@ export class DependenciesComponent {
     return !!path && !!this.model?.nodes.has(path);
   }
 
+  /**
+   * Reload after events. A reload that is already waiting is not restarted (with events every 2-3 s it
+   * would never run); it runs EVENT_SETTLE_MS after the first event, but not earlier than EVENT_RELOAD_MS
+   * after the end of the last reload. During a reload, one more reload is queued.
+   */
+  private scheduleEventReload(): void {
+    if (this.snapshotLoading) {
+      this.reloadQueued = true;
+      return;
+    }
+    if (this.refreshTimer) {
+      return;
+    }
+    const minGap = EVENT_RELOAD_MS[this.mode === 'timeline' ? 'timeline' : 'dependencies'];
+    const wait = Math.max(EVENT_SETTLE_MS, this.lastLoadEnd + minGap - Date.now());
+    this.refreshTimer = setTimeout(() => {
+      this.refreshTimer = null;
+      if (this.snapshotLoading) {
+        this.reloadQueued = true;
+      } else {
+        this.loadSelectedDay(true);
+      }
+    }, wait);
+  }
+
   refresh(args: { eventSnapshots: any[] }): void {
     let shouldLoadPlans = false;
     let shouldLoadSnapshot = false;
@@ -2937,9 +3070,7 @@ export class DependenciesComponent {
       }
 
       if (shouldLoadSnapshot) {
-        // events often arrive in bursts: reload once, shortly after the last one
-        clearTimeout(this.refreshTimer);
-        this.refreshTimer = setTimeout(() => this.loadSelectedDay(), 1000);
+        this.scheduleEventReload();
       }
     }
   }
