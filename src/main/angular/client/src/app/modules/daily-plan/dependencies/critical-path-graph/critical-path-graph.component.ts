@@ -132,12 +132,12 @@ interface Turn {
   exits: number[];    
 }
 
-const WF_W = 240;
+const WF_W = 200;
 const WF_H = 52;
-const BOARD_W = 200;
+const BOARD_W = 160;
 const BOARD_H = 42;
-const FOLD_H = 84;
-const GAP_X = 64;
+const FOLD_H = 108;
+const GAP_X = 48;
 const GAP_Y = 14;
 const PAD = 20;
 const MIN_SCALE = 0.15;
@@ -176,6 +176,21 @@ const EDGE_CLASSES = ['posted', 'expected', 'announced', 'none', 'impossible', '
 const MARKER_CLASSES = [...EDGE_CLASSES, 'fold'];
 
 let instanceCounter = 0;
+let scrollbarSizeCache = -1;
+
+function scrollbarSize(): number {
+  if (scrollbarSizeCache < 0) {
+    if (typeof document === 'undefined' || !document.body) {
+      return 0;
+    }
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:absolute;top:-9999px;width:100px;height:100px;overflow:scroll';
+    document.body.appendChild(probe);
+    scrollbarSizeCache = probe.offsetHeight - probe.clientHeight;
+    document.body.removeChild(probe);
+  }
+  return scrollbarSizeCache;
+}
 
 @Component({
   standalone: false,
@@ -217,8 +232,11 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
   private nearNodes = new Set<string>();
 
   scale = 1;
-  tx = 0;
-  ty = 0;
+  canvasW = 0;
+  canvasH = 0;
+  ox = 0;
+  oy = 0;
+  scrollable = false;
   dragging = false;
 
   private wfLimit = WF_PAGE;
@@ -230,11 +248,16 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
   private matchKey = '';
   private win: (Box & { scale: number }) | null = null;
   private resizeObserver: ResizeObserver | null = null;
-  private dragStart: { x: number; y: number; tx: number; ty: number } | null = null;
+  private scrollEl: HTMLDivElement | null = null;
+  private lastScroll = {left: 0, top: 0};
+  private destroyed = false;
+  private dragStart: { x: number; y: number; left: number; top: number } | null = null;
   private readonly onMove = (e: MouseEvent) => this.drag(e);
   private readonly onUp = () => this.endDrag();
+  private readonly onScroll = () => this.scrolled();
 
-  constructor(private cd: ChangeDetectorRef, private zone: NgZone, private translate: TranslateService) {
+  constructor(private cd: ChangeDetectorRef, private zone: NgZone, private translate: TranslateService,
+              private host: ElementRef<HTMLElement>) {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -267,10 +290,13 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
   }
 
   ngOnDestroy(): void {
+    this.destroyed = true;
     this.endDrag();
     clearTimeout(this.freshTimer);
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.scrollEl?.removeEventListener('scroll', this.onScroll);
+    this.scrollEl = null;
   }
 
   isFresh(id: string): boolean {
@@ -311,7 +337,7 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
   }
 
   get transform(): string {
-    return `translate(${this.tx},${this.ty}) scale(${this.scale})`;
+    return `translate(${this.ox},${this.oy}) scale(${this.scale})`;
   }
 
   get simple(): boolean {
@@ -629,10 +655,12 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
 
     this.placeRows(columns, neighbours);
     this.straightenWaypoints(columns, chains);
+    this.closeUpUnlinked(columns, neighbours);
     foldedReceivers.forEach((wfs, board) => byId.get('b:' + board).foldedReceivers = wfs.size);
     this.nodes = all;
     this.edges = this.routeEdges(specs, waypoints.length ? [...all, ...waypoints] : all, chains, foldNode);
-    this.viewportHeight = Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, this.height + 2));
+    this.viewportHeight = this.fitHeight();
+    this.layoutCanvas();
     this.updateWindow(true);
   }
 
@@ -899,8 +927,8 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
     const vw = el?.clientWidth || Math.min(this.width, FALLBACK_W);
     const vh = el?.clientHeight || this.viewportHeight;
     const s = this.scale;
-    const x0 = -this.tx / s;
-    const y0 = -this.ty / s;
+    const x0 = ((el?.scrollLeft || 0) - this.ox) / s;
+    const y0 = ((el?.scrollTop || 0) - this.oy) / s;
     const x1 = x0 + vw / s;
     const y1 = y0 + vh / s;
     const m = WINDOW_MARGIN / s;
@@ -919,16 +947,90 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
   private observeViewport(): void {
     this.resizeObserver?.disconnect();
     this.resizeObserver = null;
+    this.scrollEl?.removeEventListener('scroll', this.onScroll);
+    this.scrollEl = null;
     const el = this.viewport?.nativeElement;
-    if (!el || typeof ResizeObserver === 'undefined') {
+    if (!el) {
       return;
     }
-    this.resizeObserver = new ResizeObserver(() => {
-      if (this.updateWindow()) {
-        this.cd.markForCheck();
-      }
-    });
+    this.zone.runOutsideAngular(() => el.addEventListener('scroll', this.onScroll, {passive: true}));
+    this.scrollEl = el;
+    if (typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    this.resizeObserver = new ResizeObserver(() => requestAnimationFrame(() => this.resized()));
     this.resizeObserver.observe(el);
+  }
+
+  private resized(): void {
+    if (this.destroyed || !this.viewport) {
+      return;
+    }
+    this.viewportHeight = this.fitHeight();
+    this.layoutCanvas();
+    this.updateWindow(true);
+    this.cd.detectChanges();
+  }
+
+  private scrolled(): void {
+    const el = this.viewport?.nativeElement;
+    if (this.destroyed || !el) {
+      return;
+    }
+    if (Math.abs(el.scrollLeft - this.lastScroll.left) > 1 || Math.abs(el.scrollTop - this.lastScroll.top) > 1) {
+      this.userMoved = true;
+      this.lastScroll = {left: el.scrollLeft, top: el.scrollTop};
+    }
+    if (this.updateWindow()) {
+      this.cd.detectChanges();
+    }
+  }
+
+  private fitHeight(): number {
+    const room = this.width > this.innerWidth() ? scrollbarSize() : 0;
+    return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, this.height + 2 + room));
+  }
+
+  private innerWidth(): number {
+    const el = this.viewport?.nativeElement;
+    if (el) {
+      return el.offsetWidth - 2 * el.clientTop;
+    }
+    const w = this.host?.nativeElement?.clientWidth || 0;
+    return w > 0 ? w - 2 : Infinity;
+  }
+
+  private layoutCanvas(): void {
+    const box = this.viewportSize();
+    const w = this.width * this.scale;
+    const h = this.height * this.scale;
+    this.canvasW = Math.round(w);
+    this.canvasH = Math.round(h);
+    this.ox = w < box.w ? (box.w - w) / 2 : 0;
+    this.oy = h < box.h ? (box.h - h) / 2 : 0;
+    this.scrollable = this.canvasW > box.w || this.canvasH > box.h;
+  }
+
+  private render(target?: (box: { w: number; h: number }) => [number, number]): void {
+    this.layoutCanvas();
+    this.cd.detectChanges();
+    this.layoutCanvas();
+    if (target) {
+      const [left, top] = target(this.viewportSize());
+      this.scrollTo(left, top);
+    }
+    this.updateWindow(true);
+    this.cd.detectChanges();
+  }
+
+  private scrollTo(left: number, top: number): void {
+    const el = this.viewport?.nativeElement;
+    if (!el) {
+      return;
+    }
+    el.scrollLeft = Math.max(0, left);
+    el.scrollTop = Math.max(0, top);
+    this.lastScroll = {left: el.scrollLeft, top: el.scrollTop};
   }
 
   private assignColumns(all: LayoutNode[]): LayoutNode[][] {
@@ -1033,6 +1135,15 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
     });
   }
 
+  private closeUpUnlinked(columns: LayoutNode[][], neighbours: Map<string, LayoutNode[]>): void {
+    columns.forEach(col => col.forEach((n, i) => {
+      if (i > 0 && !(neighbours.get(n.id) || []).length) {
+        const above = col[i - 1];
+        n.y = Math.min(n.y, above.y + above.h + this.rowGap(above, n));
+      }
+    }));
+  }
+
   private rowGap(a: LayoutNode, b: LayoutNode | undefined): number {
     if (!b || (a.type !== 'waypoint' && b.type !== 'waypoint')) {
       return GAP_Y;
@@ -1113,22 +1224,18 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
   private initialView(): void {
     this.userMoved = false;
     this.scale = 1;
-    const box = this.viewportSize();
-    this.tx = box.w >= this.width ? (box.w - this.width) / 2 : 0;
-    if (box.h >= this.height) {
-      this.ty = (box.h - this.height) / 2;
-    } else {
+    this.render(box => {
+      if (box.h >= this.height) {
+        return [0, 0];
+      }
       let first: LayoutNode | null = null;
       this.nodes.forEach(n => {
         if (n.type === 'wf' && (!first || n.x < first.x || (n.x === first.x && n.y < first.y))) {
           first = n;
         }
       });
-      const c = first ? first.y + first.h / 2 : 0;
-      this.ty = Math.min(0, Math.max(box.h - this.height, box.h / 2 - c));
-    }
-    this.updateWindow();
-    this.cd.markForCheck();
+      return [0, (first ? first.y + first.h / 2 : 0) - box.h / 2];
+    });
   }
 
   fit(): void {
@@ -1137,30 +1244,32 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
       return;
     }
     this.userMoved = true;
-    const box = this.viewportSize();
-    const s = Math.max(MIN_SCALE, Math.min(1, box.w / this.width, box.h / this.height));
-    this.scale = s;
-    this.tx = Math.max(0, (box.w - this.width * s) / 2);
-    this.ty = Math.max(0, (box.h - this.height * s) / 2);
-    this.updateWindow();
-    this.cd.markForCheck();
+    const el = this.viewport?.nativeElement;
+    // the room without scrollbars, as there are none once it fits
+    const w = el ? el.offsetWidth - 2 * el.clientTop : this.viewportSize().w;
+    const h = el ? el.offsetHeight - 2 * el.clientTop : this.viewportSize().h;
+    this.scale = Math.max(MIN_SCALE, Math.min(1, w / this.width, h / this.height));
+    this.render(() => [0, 0]);
   }
 
+  /** Ctrl / Cmd + wheel zooms at the mouse; the plain wheel scrolls the viewport (browser). */
   onWheel(e: WheelEvent): void {
     if (!(e.ctrlKey || e.metaKey) || !this.viewport) {
       return;
     }
     e.preventDefault();
-    const r = this.viewport.nativeElement.getBoundingClientRect();
-    this.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
+    const el = this.viewport.nativeElement;
+    const r = el.getBoundingClientRect();
+    this.zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left - el.clientLeft, e.clientY - r.top - el.clientTop);
   }
 
   onMouseDown(e: MouseEvent): void {
-    if (e.button !== 0 || (e.target as HTMLElement)?.closest?.('.cpg-node')) {
+    const el = this.viewport?.nativeElement;
+    if (e.button !== 0 || !el || !this.scrollable || (e.target as HTMLElement)?.closest?.('.cpg-node') || this.onScrollbar(e, el)) {
       return;
     }
     e.preventDefault();
-    this.dragStart = {x: e.clientX, y: e.clientY, tx: this.tx, ty: this.ty};
+    this.dragStart = {x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop};
     this.dragging = true;
     this.zone.runOutsideAngular(() => {
       document.addEventListener('mousemove', this.onMove);
@@ -1168,15 +1277,18 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
     });
   }
 
+  private onScrollbar(e: MouseEvent, el: HTMLElement): boolean {
+    const r = el.getBoundingClientRect();
+    return e.clientX - r.left - el.clientLeft >= el.clientWidth || e.clientY - r.top - el.clientTop >= el.clientHeight;
+  }
+
   private drag(e: MouseEvent): void {
     if (!this.dragStart) {
       return;
     }
     this.userMoved = true;
-    this.tx = this.dragStart.tx + e.clientX - this.dragStart.x;
-    this.ty = this.dragStart.ty + e.clientY - this.dragStart.y;
-    this.updateWindow();
-    this.cd.detectChanges();
+    // the scroll event redraws the window of drawn boxes when needed
+    this.scrollTo(this.dragStart.left - (e.clientX - this.dragStart.x), this.dragStart.top - (e.clientY - this.dragStart.y));
   }
 
   private endDrag(): void {
@@ -1194,30 +1306,28 @@ export class CriticalPathGraphComponent implements OnChanges, AfterViewInit, OnD
     this.zoomAt(factor, box.w / 2, box.h / 2);
   }
 
+  /** Zooms keeping the point (cx, cy) of the viewport on the same spot of the drawing. */
   private zoomAt(factor: number, cx: number, cy: number): void {
-    const s = Math.max(MIN_SCALE, Math.min(MAX_SCALE, this.scale * factor));
-    this.tx = cx - (cx - this.tx) * (s / this.scale);
-    this.ty = cy - (cy - this.ty) * (s / this.scale);
-    this.scale = s;
+    const el = this.viewport?.nativeElement;
+    const s0 = this.scale;
+    const px = ((el?.scrollLeft || 0) + cx - this.ox) / s0;
+    const py = ((el?.scrollTop || 0) + cy - this.oy) / s0;
+    this.scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, s0 * factor));
     this.userMoved = true;
-    this.updateWindow();
-    this.cd.markForCheck();
+    this.render(() => [px * this.scale + this.ox - cx, py * this.scale + this.oy - cy]);
   }
 
   private inView(n: LayoutNode): boolean {
+    const el = this.viewport?.nativeElement;
     const box = this.viewportSize();
-    const x = n.x * this.scale + this.tx;
-    const y = n.y * this.scale + this.ty;
+    const x = n.x * this.scale + this.ox - (el?.scrollLeft || 0);
+    const y = n.y * this.scale + this.oy - (el?.scrollTop || 0);
     return x + n.w * this.scale > 0 && x < box.w && y + n.h * this.scale > 0 && y < box.h;
   }
 
   private centreOn(n: LayoutNode): void {
-    const box = this.viewportSize();
-    this.tx = box.w / 2 - (n.x + n.w / 2) * this.scale;
-    this.ty = box.h / 2 - (n.y + n.h / 2) * this.scale;
     this.userMoved = true;
-    this.updateWindow();
-    this.cd.markForCheck();
+    this.render(box => [(n.x + n.w / 2) * this.scale + this.ox - box.w / 2, (n.y + n.h / 2) * this.scale + this.oy - box.h / 2]);
   }
 
   private viewportSize(): { w: number; h: number } {
