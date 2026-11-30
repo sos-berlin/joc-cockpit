@@ -533,12 +533,13 @@ export class DependenciesComponent {
     this.coreService.post('plans/ids', requestPayload)
       .subscribe({
         next: (res) => {
-          this.isLoaded = true;
+          // a snapshot still loading keeps the spinner until its data is there
+          this.isLoaded = !this.snapshotLoading;
           this.processData(res);
           this.onPlansKnown();
         },
         error: () => {
-          this.isLoaded = true;
+          this.isLoaded = !this.snapshotLoading;
           this.onPlansKnown();
         }
       });

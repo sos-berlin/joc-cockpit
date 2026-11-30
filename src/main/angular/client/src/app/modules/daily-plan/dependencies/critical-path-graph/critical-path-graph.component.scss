@@ -81,14 +81,18 @@ $cpg-tint: rgba(128, 128, 160, 0.10);
 
 .cpg-viewport {
   position: relative;
-  overflow: hidden;
+  overflow: auto;
   border: 1px solid $cpg-line;
   border-radius: 4px;
   background-color: var(--bg-box);
   background-image: radial-gradient($cpg-line 1px, transparent 1px);
   background-size: 18px 18px;
-  cursor: grab;
+  background-attachment: local;
   user-select: none;
+
+  &.cpg-scrollable {
+    cursor: grab;
+  }
 
   &.cpg-dragging {
     cursor: grabbing;
@@ -97,6 +101,8 @@ $cpg-tint: rgba(128, 128, 160, 0.10);
 
 .cpg-svg {
   display: block;
+  min-width: 100%;
+  min-height: 100%;
 }
 
 .cpg-edge {
@@ -540,6 +546,7 @@ $cpg-tint: rgba(128, 128, 160, 0.10);
 
 .cpg-fold-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   margin-top: 2px;
 }

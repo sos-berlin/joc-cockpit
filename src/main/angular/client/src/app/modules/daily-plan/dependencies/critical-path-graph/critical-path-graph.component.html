@@ -47,9 +47,9 @@
       </div>
     </div>
 
-    <div #viewport class="cpg-viewport" [class.cpg-dragging]="dragging" [class.cpg-hovering]="!!hoverId" [style.height.px]="viewportHeight"
-         (mousedown)="onMouseDown($event)" (wheel)="onWheel($event)">
-      <svg class="cpg-svg" width="100%" height="100%">
+    <div #viewport class="cpg-viewport" [class.cpg-scrollable]="scrollable" [class.cpg-dragging]="dragging" [class.cpg-hovering]="!!hoverId"
+         [style.height.px]="viewportHeight" (mousedown)="onMouseDown($event)" (wheel)="onWheel($event)">
+      <svg class="cpg-svg" [attr.width]="canvasW" [attr.height]="canvasH">
         <defs>
           @for (cls of markerClasses; track cls) {
             <marker [attr.id]="uid + '-' + cls" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
