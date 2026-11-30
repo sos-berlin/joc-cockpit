@@ -25,6 +25,11 @@ export interface TimelineRow {
   orderCount: Map<string, number>;
   /** time consumption statistics per workflow (API workflows/time_consumption) */
   durations: Map<string, WorkflowDurations>;
+  /**
+   * the statistics of all workflows are loaded: they are requested when the Critical Path is opened only,
+   * so the overview shows times only for Critical Paths that were opened
+   */
+  statsLoaded: boolean;
 }
 
 interface GanttBar {
@@ -141,8 +146,17 @@ export class TimelineListComponent implements OnChanges {
     return (d > 0 ? '+' : '−') + this.duration(Math.abs(d));
   }
 
-  /** "on time" / "delayed" / "cannot complete" / "completed" / "open" / "no orders" for the status badge */
+  /**
+   * "on time" / "delayed" / "cannot complete" / "completed" / "open" / "no orders" for the status badge;
+   * "open" also while the time consumption of the Critical Path is not loaded (not opened yet): its times
+   * are not determined then (shown as "—")
+   */
   timeStatus(r: TimelineRow): string {
+    const s = this.stateStatus(r);
+    return !r.statsLoaded && (s === 'onTime' || s === 'delayed') ? 'open' : s;
+  }
+
+  private stateStatus(r: TimelineRow): string {
     const t = r.timing;
     if (t.rows.length > 0 && t.rows.every(w => w.status === 'missing')) {
       return 'noOrders';
@@ -172,10 +186,13 @@ export class TimelineListComponent implements OnChanges {
     }
   }
 
-  /** The target panel is offered unless the path is completed or has no orders (nothing to plan). */
+  /**
+   * The target panel is offered unless the path is completed or has no orders (nothing to plan), and only
+   * when its time consumption is loaded.
+   */
   canPlanTarget(r: TimelineRow): boolean {
     const s = this.timeStatus(r);
-    return s !== 'completed' && s !== 'noOrders';
+    return r.statsLoaded && s !== 'completed' && s !== 'noOrders';
   }
 
   /** Tooltip of an average duration: range, number of executions, per cycle. */
@@ -194,11 +211,15 @@ export class TimelineListComponent implements OnChanges {
 
   // ------------------------------------------------------------------ target
 
-  /** hh:mm or hh:mm:ss (before only hh:mm was accepted, other input was ignored without a message) */
+  /**
+   * hh:mm or hh:mm:ss, also "24:00[:00]" (end of the Plan day, as the time input offers it) and a time with
+   * a trailing colon left by the time input while typing ("18:01:")
+   */
   submitTarget(r: TimelineRow): void {
-    const v = (this.targetInput.get(r.id) ?? (r.target !== null ? this.time(r.target) : '')).trim();
+    const v = (this.targetInput.get(r.id) ?? (r.target !== null ? this.time(r.target) : '')).trim().replace(/:$/, '');
     const m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?$/.exec(v);
-    if (m && +m[1] < 24 && +m[2] < 60 && (m[3] === undefined || +m[3] < 60)) {
+    const endOfDay = !!m && +m[1] === 24 && +m[2] === 0 && (m[3] === undefined || +m[3] === 0);
+    if (m && (endOfDay || (+m[1] < 24 && +m[2] < 60 && (m[3] === undefined || +m[3] < 60)))) {
       this.targetError.delete(r.id);
       this.setTarget.emit({id: r.id, time: v});
     } else {
