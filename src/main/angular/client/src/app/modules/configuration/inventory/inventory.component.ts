@@ -1621,6 +1621,10 @@ export class SingleDeployComponent {
     if (this.dependencyMode === 'none') {
       return {selected: false, disabled: false};
     }
+    // "Required" mode shows only enforced dependencies, so non-enforced ones must not be selected (they would be submitted while hidden)
+    if (this.dependencyMode === 'enforced' && !isEnforced) {
+      return {selected: false, disabled: false};
+    }
     if (this.operation === 'recall' && refObj.deployed) {
       return {selected: false, disabled: true};
     }
@@ -1749,7 +1753,7 @@ export class SingleDeployComponent {
   }
 
   toggleAllRelated(objectType: string, isChecked: boolean): void {
-    const objects = this.relatedObjectsByType[objectType] || [];
+    const objects = this.getFilteredRelatedObjects(objectType);
 
     objects.forEach(obj => {
       if (!obj.disabled) {
@@ -3310,6 +3314,10 @@ export class DeployComponent {
     if (this.dependencyMode === 'none') {
       return {selected: false, disabled: false};
     }
+    // "Required" mode shows only enforced dependencies, so non-enforced ones must not be selected (they would be submitted while hidden)
+    if (this.dependencyMode === 'enforced' && !isEnforced) {
+      return {selected: false, disabled: false};
+    }
     if (this.operation === 'recall' && refObj.deployed) {
       return {selected: false, disabled: true};
     }
@@ -3564,7 +3572,7 @@ export class DeployComponent {
   }
 
   toggleAllRelated(objectType: string, isChecked: boolean): void {
-    const objects = this.relatedObjectsByType[objectType] || [];
+    const objects = this.getFilteredRelatedObjects(objectType);
 
     objects.forEach(obj => {
       if (!obj.disabled) {
@@ -11998,6 +12006,10 @@ export class PublishChangeModalComponent {
     if (this.dependencyMode === 'none') {
       return {selected: false, disabled: false};
     }
+    // "Required" mode shows only enforced dependencies, so non-enforced ones must not be selected (they would be submitted while hidden)
+    if (this.dependencyMode === 'enforced' && !isEnforced) {
+      return {selected: false, disabled: false};
+    }
     if (isEnforced) {
       selected = true;
       disabled = true;
@@ -12172,7 +12184,7 @@ export class PublishChangeModalComponent {
   }
 
   toggleAllRelated(objectType: string, isChecked: boolean): void {
-    const objects = this.relatedObjectsByType[objectType] || [];
+    const objects = this.getFilteredRelatedObjects(objectType);
 
     objects.forEach(obj => {
       if (!obj.disabled) {
