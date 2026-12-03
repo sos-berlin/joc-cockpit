@@ -133,6 +133,8 @@ export interface DepGraph {
   boardOf: (name: string) => any;
   /** posting workflows per notice board name */
   posters: Map<string, string[]>;
+  /** notice boards that a workflow consumes (ConsumeNotices) */
+  consumedBoards: Set<string>;
 }
 
 export interface TraverseResult {
@@ -277,7 +279,7 @@ export function isConditionalPosition(position: string): boolean {
  * workflow has an order that is not failed (maybe); otherwise it cannot come in this Plan (no).
  */
 export function boardValue(graph: DepGraph, board: string): Tri {
-  const st = boardStateOf(graph.boardOf(board));
+  const st = dayBoardState(graph, board);
   if (st === 'posted') {
     return 'yes';
   }
@@ -386,18 +388,85 @@ export function boardCounts(board: any): { expected: number; posted: number; ann
   return counts;
 }
 
+/** board state per board object of a response (a board is asked for once per receiving workflow) */
+const boardStateCache = new WeakMap<object, BoardState>();
+
+/**
+ * State of a board for the Plan day. A posted notice wins over the expectation of the same notice: while an
+ * order waits for several notices (e.g. NB1 && NB2), the board of the notice that is already posted lists
+ * the notice as posted AND as expected by that order; before, "expected" won and a posted notice was shown
+ * as "expected" (Gitesh, JOC-2342). With the notices of the response the decision is made per notice ID,
+ * so a board with one posted and another expected notice ID still shows "expected".
+ */
 export function boardStateOf(board: any): BoardState {
-  const c = boardCounts(board);
-  if (c.expected > 0) {
-    return 'expected';
+  if (!board || typeof board !== 'object') {
+    return 'none';
   }
+  let state = boardStateCache.get(board);
+  if (state === undefined) {
+    state = computeBoardState(board);
+    boardStateCache.set(board, state);
+  }
+  return state;
+}
+
+function computeBoardState(board: any): BoardState {
+  const notices = toArray(board.notices);
+  if (notices.length > 0) {
+    // states per notice ID; a notice without ID counts on its own
+    const byId = new Map<string, Set<string>>();
+    notices.forEach((n: any, i: number) => {
+      const id = n?.id !== undefined && n?.id !== null ? String(n.id) : '\u0000' + i;
+      const st = String(n?.state?._text || n?.state || '').toUpperCase();
+      (byId.get(id) || byId.set(id, new Set<string>()).get(id)).add(st);
+    });
+    let expected = false;
+    let posted = false;
+    let announced = false;
+    byId.forEach(states => {
+      if (states.has('POSTED')) {
+        posted = true;
+      } else if (states.has('EXPECTED')) {
+        expected = true;
+      } else if (states.has('ANNOUNCED')) {
+        announced = true;
+      }
+    });
+    if (expected || posted || announced) {
+      return expected ? 'expected' : posted ? 'posted' : 'announced';
+    }
+  }
+  // counters only (plannable boards: the response holds the notices of the Plan day only)
+  const c = boardCounts(board);
   if (c.posted > 0) {
     return 'posted';
+  }
+  if (c.expected > 0) {
+    return 'expected';
   }
   if (c.announced > 0) {
     return 'announced';
   }
   return 'none';
+}
+
+/**
+ * State of a board's notice for the Plan day, as shown in the view. Like boardStateOf, and additionally:
+ * a notice that is still reported as expected, although a workflow that posts it completed today, was
+ * delivered - the order that waits for it waits for another notice of its condition (e.g. NB1 && NB2 with
+ * NB1 posted). This holds for boards that no workflow consumes only: a consumed notice is gone, and a second
+ * receiver may really wait for it. (Gitesh, JOC-2342: posted notice shown as "expected" while C waits.)
+ */
+export function dayBoardState(graph: DepGraph, board: string): BoardState {
+  return dayState(boardStateOf(graph.boardOf(board)), board, graph.posters, graph.nodes, graph.consumedBoards);
+}
+
+function dayState(state: BoardState, board: string, posters: Map<string, string[]>, nodes: Map<string, DepNode>,
+                  consumed: Set<string>): BoardState {
+  if (state === 'expected' && !consumed.has(board) && (posters.get(board) || []).some(p => nodes.get(p)?.completed)) {
+    return 'posted';
+  }
+  return state;
 }
 
 /** All Notice Boards a Critical Path refers to: posted, expected or consumed by its workflows. */
@@ -657,6 +726,7 @@ export function buildDependencyGraph(data: any, planOrders: PlanOrder[] = [], co
 
   const posters = new Map<string, string[]>();
   const referencedBoards = new Set<string>();
+  const consumedBoards = new Set<string>();
   nodes.forEach(n => {
     n.postNotices = uniq(n.postNotices);
     n.expectNotices = uniq(n.expectNotices);
@@ -681,7 +751,10 @@ export function buildDependencyGraph(data: any, planOrders: PlanOrder[] = [], co
       posters.get(b).push(n.path);
     });
     n.expectNotices.forEach(b => referencedBoards.add(b));
-    n.consumeNotices.forEach(b => referencedBoards.add(b));
+    n.consumeNotices.forEach(b => {
+      referencedBoards.add(b);
+      consumedBoards.add(b);
+    });
   });
 
   nodes.forEach(n => {
@@ -709,8 +782,7 @@ export function buildDependencyGraph(data: any, planOrders: PlanOrder[] = [], co
     if (!from) {
       return;
     }
-    const board = boardOf(boardName);
-    const bState = boardStateOf(board);
+    const bState = dayState(boardStateOf(boardOf(boardName)), boardName, posters, nodes, consumedBoards);
     for (const posterPath of from) {
       if (posterPath === receiver.path) {
         continue;
@@ -768,8 +840,10 @@ export function buildDependencyGraph(data: any, planOrders: PlanOrder[] = [], co
     if (outgoing.get(p).length === 0 && incoming.get(p).length === 0) {
       const n = nodes.get(p);
       // A workflow with orders that waits for a notice no workflow posts can never continue:
-      // it is shown as a path of its own so that this critical situation is visible.
-      if (!(n.unmatchedNotices.length > 0 && n.orderIds.length > 0)) {
+      // it is shown as a path of its own so that this critical situation is visible. It stays listed
+      // when its orders completed today (e.g. the notices were posted manually), like every other
+      // Critical Path; before, it disappeared on completion (Gitesh, JOC-2342).
+      if (!(n.unmatchedNotices.length > 0 && (n.orderIds.length > 0 || n.completed))) {
         isolatedCount++;
         return;
       }
@@ -840,7 +914,8 @@ export function buildDependencyGraph(data: any, planOrders: PlanOrder[] = [], co
     nodes, edges, outgoing, incoming, boards, groups, groupOf, isolatedCount,
     boardCount: referencedBoards.size,
     boardOf,
-    posters
+    posters,
+    consumedBoards
   };
 }
 
