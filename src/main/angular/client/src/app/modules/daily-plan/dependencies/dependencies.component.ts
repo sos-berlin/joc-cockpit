@@ -43,6 +43,7 @@ import {
   traverse,
   boardCounts,
   boardStateOf,
+  dayBoardState,
   groupBoards,
   PlanOrder,
   boardValue,
@@ -158,6 +159,14 @@ export interface PathStatus {
 export type Severity = 'problem' | 'attention' | 'normal' | 'success';
 const SEVERITIES: Severity[] = ['problem', 'attention', 'normal', 'success'];
 
+/** Order history of a workflow on the Plan day (orders/history). */
+interface HistoryOfDay {
+  /** first successfully completed order of the day (earliest planned start); null if none */
+  done: { planned: number | null; start: number | null; end: number | null } | null;
+  /** start time of orders of the day that have not finished yet (history state INCOMPLETE), by order ID */
+  started: Map<string, number>;
+}
+
 /** Presentation data of a Critical Path, built from the current response only when needed. */
 interface GroupView {
   order: DepNode[];
@@ -206,8 +215,23 @@ const VIEW_MODE_KEY = 'dailyPlanDependenciesView';
  * elements) blocks the browser for seconds, while building the step list itself takes milliseconds.
  */
 const STEP_PAGE = 50;
-/** minimum time between two reloads caused by events: the Timeline is updated in cycles (Andreas: ~30 s) */
-const EVENT_RELOAD_MS = {dependencies: 10000, timeline: 30000};
+/**
+ * "Show all" and a search match far down the list add the remaining steps in portions of this size, one
+ * portion per browser task: rendering thousands of steps at once froze the tab (Gitesh, JOC-2342: 3,000
+ * workflows in one step). The browser stays responsive and paints between the portions.
+ */
+const RENDER_CHUNK = 50;
+/**
+ * minimum time between two reloads caused by events: both views are updated in cycles of 30 s (Andreas;
+ * the Dependencies view used 10 s before)
+ */
+const EVENT_RELOAD_MS = {dependencies: 30000, timeline: 30000};
+/**
+ * reloads after "Modify start times": the Daily Plan replaces the modified Orders asynchronously (new IDs,
+ * submitted to the Controller again), so the reload directly after the response still saw the old Orders
+ * and the next event reload came 30 s later (Andreas: modified Orders visible after a page reload only)
+ */
+const MODIFY_RELOAD_MS = [3000, 10000];
 /** events come in bursts: wait this long after the first one before reloading */
 const EVENT_SETTLE_MS = 2000;
 /**
@@ -381,8 +405,17 @@ export class DependenciesComponent {
   private timelineClock: any = null;
   /** target completion time per Critical Path (group id -> ms) */
   private timelineTargets = new Map<string, number>();
-  /** start / end of the first order of the Plan day per workflow, from the order history */
-  private historyTimes = new Map<string, { start: number | null; end: number | null; planned: number | null }>();
+  /**
+   * Order history of the Plan day per workflow: the first successfully completed order (earliest planned
+   * start) and the start of orders that are still running (by order ID). The first order of the day is the
+   * earlier one of this history entry and the earliest live order (the first set of orders counts).
+   */
+  private historyTimes = new Map<string, HistoryOfDay>();
+  /** follow-up reloads after "Modify start times" (MODIFY_RELOAD_MS) */
+  private modifyReloadTimers: any[] = [];
+  /** steps rendered so far per opened Critical Path; grows to the step limit in portions (RENDER_CHUNK) */
+  private renderedSteps = new Map<string, number>();
+  private renderTimer: any = null;
   /**
    * Time consumption per workflow from the API workflows/time_consumption (by full path and by name).
    * Calculated on the fly from the order history by the server, so it is cached: per Plan day and for
@@ -480,6 +513,8 @@ export class DependenciesComponent {
     this.subscription1.unsubscribe();
     this.searchSubscription?.unsubscribe();
     clearTimeout(this.refreshTimer);
+    this.modifyReloadTimers.forEach(t => clearTimeout(t));
+    clearTimeout(this.renderTimer);
     this.depPendingHTTPRequests$.next();
     this.depPendingHTTPRequests$.complete();
   }
@@ -1007,7 +1042,7 @@ export class DependenciesComponent {
     return this.coreService.post('orders/history', body).pipe(
       map((res: any) => {
         const done = new Set<string>();
-        const times = new Map<string, { start: number | null; end: number | null; planned: number }>();
+        const times = new Map<string, HistoryOfDay>();
         (res?.history || []).forEach((h: any) => {
           // OrderHistoryItem: workflow (path), orderId, state._text SUCCESSFUL | INCOMPLETE | FAILED;
           // child orders of forks are nested in children and not counted
@@ -1020,15 +1055,26 @@ export class DependenciesComponent {
           if (state === 'SUCCESSFUL') {
             done.add(path);
           }
-          // Timeline: start / end of the first order of the day (the first set of orders counts)
+          // Timeline: the first completed order of the day, and the start of orders still running.
+          // Before, the earliest history entry of any state was taken as "the" order of the workflow and its
+          // start was combined with a later live order (e.g. after midnight): Net / Gross of 13 h 45 min.
           const toMs = (v: any) => (v ? new Date(v).getTime() : null);
-          const planned = toMs(h.plannedTime) ?? toMs(h.startTime) ?? 0;
-          const prev = times.get(path);
-          if (!prev || planned < prev.planned) {
-            times.set(path, {start: toMs(h.startTime), end: state === 'SUCCESSFUL' ? toMs(h.endTime) : null, planned});
+          let entry = times.get(path);
+          if (!entry) {
+            entry = {done: null, started: new Map<string, number>()};
+            times.set(path, entry);
+          }
+          if (state === 'SUCCESSFUL') {
+            const planned = toMs(h.plannedTime) ?? toMs(h.startTime);
+            const prev = entry.done;
+            if (!prev || (planned ?? Infinity) < (prev.planned ?? Infinity)) {
+              entry.done = {planned, start: toMs(h.startTime), end: toMs(h.endTime)};
+            }
+          } else if (h.startTime) {
+            entry.started.set(id, toMs(h.startTime));
           }
         });
-        this.historyTimes = new Map(Array.from(times.entries()).map(([k, v]) => [k, {start: v.start, end: v.end, planned: v.planned || null}]));
+        this.historyTimes = times;
         return done;
       }),
       catchError(() => {
@@ -1282,7 +1328,7 @@ export class DependenciesComponent {
     }
     // a board posted meanwhile is no longer offered for posting
     this.selectedBoards.forEach(b => {
-      if (!this.model || boardStateOf(this.model.boardOf(b)) === 'posted') {
+      if (!this.model || dayBoardState(this.model, b) === 'posted') {
         this.selectedBoards.delete(b);
       }
     });
@@ -1962,17 +2008,32 @@ export class DependenciesComponent {
           first = o;
         }
       }
-      const hist = this.historyTimes.get(n.path);
+      const avgMs = this.durationsOf(n.path)?.avgMs ?? null;
+      const neededMissing = v.neededMissing.has(n.path) || noOrderAtAll;
+      // The first set of orders counts: the first order of the Plan day is the earlier one of the first
+      // completed order (history) and the earliest live order. If it completed, the workflow is completed
+      // for the Timeline, even if later orders of the day exist (e.g. planned after midnight); before, the
+      // later live order was taken and combined with the start from the history (Andreas: 13 h 45 min).
+      const done = this.historyTimes.get(n.path)?.done ?? null;
+      const liveAt = typeof first?.scheduledFor === 'number' ? first.scheduledFor : null;
+      if (done && (!first || liveAt === null || (done.planned ?? done.start ?? Infinity) <= liveAt)) {
+        facts.set(n.path, {
+          avgMs, state: 'FINISHED', orderId: null, completed: true,
+          scheduledFor: done.planned, startedAt: done.start, endedAt: done.end, neededMissing
+        });
+        return;
+      }
       facts.set(n.path, {
-        avgMs: this.durationsOf(n.path)?.avgMs ?? null,
+        avgMs,
         // a path without any order: every workflow is listed (as missing), as in the Dependencies view
         state: first ? String(first.state?._text || first.state || '') : null,
         orderId: first?.orderId ?? null,
-        completed: n.completed,
-        scheduledFor: typeof first?.scheduledFor === 'number' ? first.scheduledFor : (hist?.planned ?? null),
-        startedAt: hist?.start ?? null,
-        endedAt: hist?.end ?? null,
-        neededMissing: v.neededMissing.has(n.path) || noOrderAtAll
+        completed: !first && n.completed,
+        scheduledFor: liveAt,
+        // the start of this order (running), not of another order of the day
+        startedAt: first ? (this.historyTimes.get(n.path)?.started.get(first.orderId) ?? null) : null,
+        endedAt: null,
+        neededMissing
       });
     });
     return facts;
@@ -2004,8 +2065,10 @@ export class DependenciesComponent {
     let statsLoaded = true;
     v.order.forEach(n => {
       names.set(n.path, this.getFormattedPath(n.path));
-      stateClass.set(n.path, this.stateClass(n));
-      reasonKey.set(n.path, this.stateLabelKey(n));
+      // the first order of the day completed (later orders may exist): shown as completed, as it is timed
+      const firstDone = timing.workflows.get(n.path)?.status === 'completed' && n.state !== 'none';
+      stateClass.set(n.path, firstDone ? 'completed' : this.stateClass(n));
+      reasonKey.set(n.path, firstDone ? 'dailyPlan.dependencies.orderState.completed' : this.stateLabelKey(n));
       orderCount.set(n.path, (n.orderIds || []).length);
       const du = this.durationsOf(n.path);
       if (du) {
@@ -2142,8 +2205,16 @@ export class DependenciesComponent {
         return of(null);
       })));
     forkJoin(requests).subscribe(() => {
-      // Orders may have new IDs and new start times: reload (events follow as well)
+      // Orders may have new IDs and new start times: reload now and - as the Daily Plan replaces the Orders
+      // asynchronously - again after a few seconds, without waiting for the 30 s interval of event reloads
       this.loadAdditionaSnapshotlData();
+      this.modifyReloadTimers.forEach(t => clearTimeout(t));
+      const day = this.coreService.getStringDate(this.selectedDate);
+      this.modifyReloadTimers = MODIFY_RELOAD_MS.map(ms => setTimeout(() => {
+        if (this.coreService.getStringDate(this.selectedDate) === day) {
+          this.loadAdditionaSnapshotlData();
+        }
+      }, ms));
       this.cd.markForCheck();
     });
   }
@@ -2264,6 +2335,7 @@ export class DependenciesComponent {
     if (this.expandedGroups.has(g.id)) {
       this.expandedGroups.delete(g.id);
       this.stepLimits.delete(g.id);
+      this.renderedSteps.delete(g.id);
     } else {
       this.expandedGroups.add(g.id);
     }
@@ -2347,10 +2419,21 @@ export class DependenciesComponent {
   shownRows(g: DepGroup): any[] {
     const v = this.getGroupView(g);
     const rows = this.groupRows(g);
-    let limit = this.stepLimits.get(g.id) || STEP_PAGE;
+    let target = this.stepLimits.get(g.id) || STEP_PAGE;
     if (this.searchText) {
       const firstMatch = v.order.findIndex(n => n.searchText.includes(this.searchText));
-      limit = Math.max(limit, firstMatch + 1);
+      target = Math.max(target, firstMatch + 1);
+    }
+    // steps beyond the first page are added in portions (RENDER_CHUNK), never thousands at once
+    let rendered = Math.max(STEP_PAGE, this.renderedSteps.get(g.id) || 0);
+    if (rendered > target) {
+      // fewer steps now (search cleared): a later search grows in portions again
+      rendered = Math.max(STEP_PAGE, target);
+      this.renderedSteps.set(g.id, rendered);
+    }
+    const limit = Math.min(target, rendered);
+    if (target > rendered && rendered < this.stepTotal(g)) {
+      this.scheduleRender(g.id, target);
     }
     if (!v.shownRows || v.shownLimit !== limit) {
       let steps = 0;
@@ -2371,22 +2454,51 @@ export class DependenciesComponent {
     return v.shownRows;
   }
 
-  /** Steps of an opened Critical Path that are not rendered yet. */
-  hiddenStepCount(g: DepGroup): number {
+  /** Number of step rows (steps and folded runs) of an opened Critical Path. */
+  private stepTotal(g: DepGroup): number {
     const v = this.getGroupView(g);
     if (v.stepCount === undefined) {
       v.stepCount = this.groupRows(g).filter(r => r.kind === 'step' || r.kind === 'fold').length;
     }
-    this.shownRows(g);
-    return v.stepCount - v.shownSteps;
+    return v.stepCount;
   }
 
-  /** Renders the next STEP_PAGE steps, or all (all = true). */
+  /** Steps of an opened Critical Path that are not rendered yet. */
+  hiddenStepCount(g: DepGroup): number {
+    const v = this.getGroupView(g);
+    const total = this.stepTotal(g);
+    this.shownRows(g);
+    return total - v.shownSteps;
+  }
+
+  /** The step list grows to its limit in portions: one portion per browser task. */
+  private scheduleRender(id: string, target: number): void {
+    if (this.renderTimer) {
+      return;
+    }
+    this.renderTimer = setTimeout(() => {
+      this.renderTimer = null;
+      if (!this.expandedGroups.has(id)) {
+        return;
+      }
+      const rendered = Math.max(STEP_PAGE, this.renderedSteps.get(id) || 0);
+      this.renderedSteps.set(id, Math.min(target, rendered + RENDER_CHUNK));
+      // the next portion is scheduled by shownRows() during this change detection, if steps are left
+      this.cd.markForCheck();
+    });
+  }
+
+  /** Renders the next STEP_PAGE steps, or all (all = true; added in portions, see RENDER_CHUNK). */
   showMoreSteps(g: DepGroup, all = false, event?: Event): void {
     event?.stopPropagation();
     const v = this.getGroupView(g);
-    const current = this.stepLimits.get(g.id) || STEP_PAGE;
-    this.stepLimits.set(g.id, all ? Number.MAX_SAFE_INTEGER : current + STEP_PAGE);
+    // one page after the steps shown now (also while "Show all" is still adding portions)
+    const target = all ? Number.MAX_SAFE_INTEGER : (v.shownSteps || STEP_PAGE) + STEP_PAGE;
+    this.stepLimits.set(g.id, target);
+    if (!all) {
+      // one more page is rendered at once (cheap); "Show all" grows in portions
+      this.renderedSteps.set(g.id, Math.max(this.renderedSteps.get(g.id) || 0, target));
+    }
     v.shownRows = undefined;
   }
 
@@ -2715,7 +2827,9 @@ export class DependenciesComponent {
             board: b,
             from: null,
             kind: n.consumeNotices.includes(b) && !n.expectNotices.includes(b) ? 'consume' : 'expect',
-            boardState: 'none' as BoardState,
+            // the real state: a notice nobody posts can be posted by hand (then it is no longer offered for
+            // posting, e.g. a completed Critical Path whose notices were posted manually)
+            boardState: dayBoardState(this.model, b),
             fromState: 'none' as DepState,
             unmatched: true,
             optional: optional(b)
@@ -2769,7 +2883,7 @@ export class DependenciesComponent {
       return {type: 'noOrder', blocker: bad[0].from, board: bad[0].board,
         posters: new Set(bad.map(e => e.from)), boards: new Set(bad.map(e => e.board))};
     }
-    const unposted = n.unmatchedNotices.filter(b => boardStateOf(this.model.boardOf(b)) !== 'posted');
+    const unposted = n.unmatchedNotices.filter(b => dayBoardState(this.model, b) !== 'posted');
     if (unposted.length) {
       return {type: 'noPoster', blocker: null, board: unposted[0], posters: new Set(), boards: new Set(unposted)};
     }
@@ -2885,7 +2999,7 @@ export class DependenciesComponent {
     const boards = new Map<string, CriticalPathGraphBoard>();
     const addBoard = (name: string, noPoster: boolean) => {
       if (!boards.has(name)) {
-        const state = boardStateOf(this.model.boardOf(name));
+        const state = dayBoardState(this.model, name);
         boards.set(name, {
           name,
           label: this.getFormattedPath(name),

@@ -265,8 +265,8 @@
                             }
                             @for (w of visibleWaits(r); track $index; let last = $last) {
                               @if (w.unmatched) {
-                                <span [class.dep-warn]="!w.optional" [class.text-muted]="w.optional">
-                                  {{ 'dailyPlan.dependencies.label.waitsForBoard' | translate }}
+                                <span [class.dep-warn]="!w.optional && w.boardState !== 'posted'" [class.text-muted]="w.optional">
+                                  {{ (w.boardState === 'posted' ? receiveKey(w) : 'dailyPlan.dependencies.label.waitsForBoard') | translate }}
                                   @if (w.canPost) {<label nz-checkbox class="dep-post-check" [nzChecked]="isBoardSelected(w.board)" (nzCheckedChange)="toggleBoardSelection(w.board, $event)" (click)="$event.stopPropagation()" [appRichTooltip]="'dailyPlan.dependencies.tooltip.selectToPost' | translate"></label>}<a class="dep-obj" (click)="showBoard(w.board)"><span nz-icon nzType="pushpin" nzTheme="outline" class="dep-obj-icon"></span>{{ getFormattedPath(w.board) }}</a>
                                   · {{ 'dailyPlan.dependencies.label.noPoster' | translate }}
                                 </span>
