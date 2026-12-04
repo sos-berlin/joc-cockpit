@@ -310,7 +310,7 @@
       "no_subagents_are_coupled_and_enabled": "Der ^Agenten-Cluster|agent-cluster^ befindet sich in einem kritischen Zustand, da keine ^Subagenten|subagent^ gekoppelt und zur Ausführung von ^Job^s bereit sind."
     },
     "cluster": {
-      "tooltip.agentClusterName": "Der Name des ^Agenten-Cluster|agent-cluster^ ist eindeutig und kann während der Lebenszeit des Agenten-Cluster geändert werden. Die Kennung des Agenten-Cluster kann nicht geändert werden.\n\nEs gelten die ^Regeln für die Benennung von Objekten|object-naming-rules^.",
+      "tooltip.agentClusterName": "Der ^Agenten-Cluster Name|agent-cluster-name^ ist eindeutig und kann während der Lebenszeit des ^Agenten-Cluster|agent-cluster^ geändert werden. Die ^Kennung des Agenten-Cluster|agent-id^ kann nicht geändert werden.\n\nEs gelten die ^Regeln für die Benennung von Objekten|object-naming-rules^.",
       "tooltip.subagentId": "Die ^Subagenten-Kennung|subagent-id^ eines ^Director Agent^en ist eindeutig und kann während der Lebenszeit eines Director Agenten nicht geändert werden.\n\nEs gelten die ^Regeln für die Benennung von Objekten|object-naming-rules^.",
       "tooltip.title": "Der Titel eines ^Agenten-Cluster|agent-cluster^ kann nach Belieben angegeben werden.",
       "tooltip.url": "Die URL eines ^Director Agent^en benennt das Protokoll, HTTP oder HTTPS, den Rechnernamen oder die IP-Adresse und den Port des Agenten, z.B. `http://localhost:4445`",
@@ -1423,7 +1423,7 @@
     "timeline.button.confirm": "Bestätigen",
     "timeline.label.perCycle": "Pro Zyklus",
     "timeline.status.onTime": "Pünktlich",
-    "timeline.status.completed": "Beendet",
+    "timeline.status.completed": "Erfolg",
     "timeline.status.delayed": "Verspätet",
     "timeline.status.cannotComplete": "Nicht beendet",
     "timeline.status.open": "Offen",

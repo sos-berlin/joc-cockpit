@@ -5,10 +5,10 @@ The *Notice Boards* view displays live information about use of Notice Boards.
 Notice Boards implement dependencies across Workflows by use of Notices. A Notice is a flag that is attached a Notice Board or does not exist. Notice Boards are available from the following flavors:
 
 - **Global Notice Boards** implement Notices* at global scope which makes the same Notice available for any Workflow at any time. 
-- **Schedulable Notice Boards** implement Notices in scope of the [Daily Plan](/daily-plan). The Notice exists or does not exist per *Daily Plan* date, for example
+- **Plannable Notice Boards** implement Notices in scope of the [Daily Plan](/daily-plan). The Notice exists or does not exist per *Daily Plan* date, for example
   - Workflow 1 runs Mon-Fri.
   - Workflow 2 runs Mon-Sun and depends on previous execution of Workflow 1.
-  - During weekends Workflow 1 will not start. To allow Workflow 2 starting on weekends, the dependency is mapped to the Daily Plan by use of *Schedulable Notice Boards*: if no Order is announced for Workflow 1, then the dependency can be ignored.
+  - During weekends Workflow 1 will not start. To allow Workflow 2 starting on weekends, the dependency is mapped to the Daily Plan by use of *Plannable Notice Boards*: if no Order is announced for Workflow 1, then the dependency can be ignored.
 
 *Notice Boards* are referenced in Workflows from the following instructions:
 
@@ -45,7 +45,7 @@ The following information is displayed:
 - **Status** is one of *Synchronized* and *Not Synchronized* if the Notice Board has not been deployed to the Controller.
 - **Number of Notices** indicates the number of *Notices* for the Notice Board.
   - **Global Notice Boards** hold unique *Notices*.
-  - **Schedulable Notice Boards** hold *Notices* per Daily Plan date.
+  - **Plannable Notice Boards** hold *Notices* per Daily Plan date.
 - **Number of Expecting Orders** indicates the number of Orders that expect a *Notice* being posted.
 
 ### Display of Notices and Orders
@@ -76,7 +76,7 @@ The [Resources - Notice Boards - Search](/resources-notice-boards-search) offers
 
 - [JS7 - Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Notice+Boards)
   - [JS7 - Global Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Global+Notice+Boards)
-  - [JS7 - Schedulable Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Schedulable+Notice+Boards)
+  - [JS7 - Plannable Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Plannable+Notice+Boards)
 - [JS7 - Workflow Instructions - Dependencies](https://kb.sos-berlin.com/display/JS7/JS7+-+Workflow+Instructions+-+Dependencies)  
   - [JS7 - PostNotices Instruction](https://kb.sos-berlin.com/display/JS7/JS7+-+PostNotices+Instruction)
   - [JS7 - ExpectNotices Instruction](https://kb.sos-berlin.com/display/JS7/JS7+-+ExpectNotices+Instruction)
