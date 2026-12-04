@@ -1681,13 +1681,7 @@ export class SingleDeployComponent {
       return [];
     }
 
-    if (this.dependencyMode === 'all') {
-      return dependencies;
-    }
-
-    if (this.dependencyMode === 'enforced') {
-      return dependencies.filter(dep => dep.enforce === true);
-    }
+    // "All" and "Required" show all related objects; "Required" pre-selects only the enforced ones (getDependencyState)
 
     return dependencies;
   }
@@ -3376,13 +3370,7 @@ export class DeployComponent {
       return [];
     }
 
-    if (this.dependencyMode === 'all') {
-      return dependencies;
-    }
-
-    if (this.dependencyMode === 'enforced') {
-      return dependencies.filter(dep => dep.enforce === true);
-    }
+    // "All" and "Required" show all related objects; "Required" pre-selects only the enforced ones (getDependencyState)
 
     return dependencies;
   }
@@ -3516,46 +3504,14 @@ export class DeployComponent {
   onDependencyModeChange(): void {
 
     sessionStorage['includeDependencies'] = this.dependencyMode;
-    const savedAffectedSelections = new Map<number, boolean>();
-    const savedReferencedSelections = new Map<number, boolean>();
-
-    Object.values(this.affectedObjectsByType).forEach((arr: any[]) => {
-      arr.forEach(obj => {
-        if (obj.id) {
-          savedAffectedSelections.set(obj.id, obj.selected);
-        }
-      });
-    });
-
-    Object.values(this.referencedObjectsByType).forEach((arr: any[]) => {
-      arr.forEach(obj => {
-        if (obj.id) {
-          savedReferencedSelections.set(obj.id, obj.selected);
-        }
-      });
-    });
+    // a mode change resets the selection to the defaults of the mode: "Required" pre-selects only enforced objects
+    this.resetNodeDependencySelection(this.nodes);
+    this._filteredDepsCache = new WeakMap();
 
     if (this.dependencies) {
       this.prepareObject(this.dependencies);
 
       setTimeout(() => {
-
-        Object.values(this.affectedObjectsByType).forEach((arr: any[]) => {
-          arr.forEach(obj => {
-            if (obj.id && savedAffectedSelections.has(obj.id)) {
-              obj.selected = savedAffectedSelections.get(obj.id)!;
-            }
-          });
-        });
-
-        Object.values(this.referencedObjectsByType).forEach((arr: any[]) => {
-          arr.forEach(obj => {
-            if (obj.id && savedReferencedSelections.has(obj.id)) {
-              obj.selected = savedReferencedSelections.get(obj.id)!;
-            }
-          });
-        });
-
         this.affectedObjectTypes.forEach(type => {
           this.updateParentCheckboxAffected(type);
         });
@@ -3569,6 +3525,24 @@ export class DeployComponent {
         this.ref.markForCheck();
       }, 100);
     }
+  }
+
+  /** Sets selected/disabled of the dependencies of all tree nodes according to the current dependency mode. */
+  private resetNodeDependencySelection(nodes: any[]): void {
+    (nodes || []).forEach(node => {
+      if (node.dependencies) {
+        [...(node.dependencies.referencedBy || []), ...(node.dependencies.references || [])].forEach(dep => {
+          const state = this.getDependencyState(dep, dep.enforce || false);
+          dep.selected = state.selected;
+          dep.disabled = state.disabled;
+        });
+        this.isCheckParentObjectType(node.key, node.dependencies.referencedBy, '', 'affected');
+        this.isCheckParentObjectType(node.key, node.dependencies.references, '', 'referenced');
+      }
+      if (node.children?.length) {
+        this.resetNodeDependencySelection(node.children);
+      }
+    });
   }
 
   toggleAllRelated(objectType: string, isChecked: boolean): void {
@@ -12258,13 +12232,7 @@ export class PublishChangeModalComponent {
       return [];
     }
 
-    if (this.dependencyMode === 'all') {
-      return dependencies;
-    }
-
-    if (this.dependencyMode === 'enforced') {
-      return dependencies.filter(dep => dep.enforce === true);
-    }
+    // "All" and "Required" show all related objects; "Required" pre-selects only the enforced ones (getDependencyState)
 
 
     return dependencies;
@@ -12294,6 +12262,11 @@ export class PublishChangeModalComponent {
 
     sessionStorage['includeDependencies'] = this.dependencyMode;
     this.filteredDepsCache = new WeakMap();
+    // a mode change resets the selection to the defaults of the mode: "Required" pre-selects only enforced objects
+    this.resetNodeDependencySelection(this.nodes);
+    if (this.dependencies) {
+      this.prepareObject(this.dependencies);
+    }
 
     setTimeout(() => {
       this.affectedObjectTypes.forEach(type => this.updateParentCheckboxAffected(type));
@@ -12301,6 +12274,24 @@ export class PublishChangeModalComponent {
       this.relatedObjectTypes.forEach(type => this.updateParentCheckboxRelated(type));
       this.ref.markForCheck();
     }, 0);
+  }
+
+  /** Sets selected/disabled of the dependencies of all tree nodes according to the current dependency mode. */
+  private resetNodeDependencySelection(nodes: any[]): void {
+    (nodes || []).forEach(node => {
+      if (node.dependencies) {
+        [...(node.dependencies.referencedBy || []), ...(node.dependencies.references || [])].forEach(dep => {
+          const state = this.getDependencyState(dep, dep.enforce || false);
+          dep.selected = state.selected;
+          dep.disabled = state.disabled;
+        });
+        this.isCheckParentObjectType(node.key, node.dependencies.referencedBy, '', 'affected');
+        this.isCheckParentObjectType(node.key, node.dependencies.references, '', 'referenced');
+      }
+      if (node.children?.length) {
+        this.resetNodeDependencySelection(node.children);
+      }
+    });
   }
 
   checkBoxChange(e: NzFormatEmitEvent): void {
@@ -12572,10 +12563,8 @@ export class PublishChangeModalComponent {
   }
 
   private shouldIncludeDependency(dep: any): boolean {
-    if (this.dependencyMode === 'none') return false;
-    if (this.dependencyMode === 'all') return true;
-    if (this.dependencyMode === 'enforced') return dep.enforce === true;
-    return true;
+    // "All" and "Required": the selection decides ("Required" pre-selects only enforced objects, the user may add others)
+    return this.dependencyMode !== 'none';
   }
 
   private handleDependenciesForDeploy(node: any, obj: any): void {
