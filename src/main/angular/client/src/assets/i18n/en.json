@@ -310,7 +310,7 @@
       "no_subagents_are_coupled_and_enabled": "The ^Agent Cluster^ is in a critical status as no ^Subagent^s are coupled and ready to execute ^Job^s."
     },
     "cluster": {
-      "tooltip.agentClusterName": "The ^Agent Cluster^ Name is a unique identifier of the Agent Cluster. The Name can be changed during the Agent Cluster's lifetime, the Agent ID cannot.\n\n^Object Naming Rules^ apply.",
+      "tooltip.agentClusterName": "The ^Agent Cluster Name^ is a unique identifier of the Agent Cluster. The Name can be changed during the ^Agent Cluster^'s lifetime, the cluster's ^Agent ID^ cannot.\n\n^Object Naming Rules^ apply.",
       "tooltip.subagentId": "The ^Subagent ID^ is a unique identifier of a ^Director Agent^ that cannot be changed during its lifetime.\n\n^Object Naming Rules^ apply.",
       "tooltip.title": "The Title of an ^Agent Cluster^ can be specified as desired.",
       "tooltip.url": "The URL of a ^Director Agent^ specifies the protocol, HTTP or HTTPS, the host name or IP address and the port of the Director Agent, for example, `http://localhost:4445`",

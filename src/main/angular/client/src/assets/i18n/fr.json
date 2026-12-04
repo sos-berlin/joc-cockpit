@@ -310,7 +310,7 @@
       "no_subagents_are_coupled_and_enabled": "Le ^Cluster d'Agents|agent-cluster^ se trouve dans un état critique, car aucun ^Sous-Agent|subagent^ n'est couplé et prêt à exécuter des ^Tâches|job^."
     },
     "cluster": {
-      "tooltip.agentClusterName": "Le Nom du ^Cluster d'Agents|agent-cluster^ est un identifiant unique qui peut être modifié pendant la durée de vie du Cluster d'Agents. La ID Cluster d'Agents ne peut pas être modifiée.\n\nLes ^Règles de Dénomination des Objets|object-naming-rules^ s'appliquent.",
+      "tooltip.agentClusterName": "Le ^Nom du Cluster d'Agents|agent-cluster-name^ est un identifiant unique qui peut être modifié pendant la durée de vie du Cluster d'Agents. La ID Cluster d'Agents ne peut pas être modifiée.\n\nLes ^Règles de Dénomination des Objets|object-naming-rules^ s'appliquent.",
       "tooltip.subagentId": "L'^ID Sous-Agent|subagent-id^ est un identifiant unique qui ne peut être modifié pendant la durée de vie de l'^Agent Directeur|director-agent^.\n\nLes ^Règles de Dénomination des Objets|object-naming-rules^ s'appliquent.",
       "tooltip.title": "Le Titre d'un ^Agent Directeur|director-agent^ peut être spécifié à volonté.",
       "tooltip.url": "L'URL d'un ^Agent Directeur|director-agent^ spécifie le protocole, HTTP ou HTTPS, le nom d'hôte ou l'adresse IP et le port de l'Agent Directeur, par exemple, `http://localhost:4445`.",
@@ -1422,7 +1422,7 @@
     "timeline.button.confirm": "Confirmer",
     "timeline.label.perCycle": "par cycle",
     "timeline.status.onTime": "À l'heure",
-    "timeline.status.completed": "Terminé",
+    "timeline.status.completed": "Succès",
     "timeline.status.delayed": "Retardé",
     "timeline.status.cannotComplete": "Impossible de terminer",
     "timeline.status.open": "Ouvert",

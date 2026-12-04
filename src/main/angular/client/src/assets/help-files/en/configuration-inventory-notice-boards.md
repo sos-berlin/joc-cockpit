@@ -14,10 +14,10 @@ Notice Boards implement dependencies between Workflows:
 The following flavors are available for Notice Boards:
 
 - **Global Notice Boards** implement Notices at global scope which makes the same Notice available for any Workflow at any time.
-- **Schedulable Notice Boards** implement Notices in scope of the [Daily Plan](/daily-plan). A Notice exists in scope of a *Daily Plan* date, for example
+- **Plannable Notice Boards** implement Notices in scope of the [Daily Plan](/daily-plan). A Notice exists in scope of a *Daily Plan* date, for example
   - Workflow 1 runs Mon-Fri.
   - Workflow 2 runs Mon-Sun and depends on previous execution of Workflow 1.
-  - During weekends Workflow 1 will not start. To allow Workflow 2 starting on weekends, the dependency is mapped to the Daily Plan by use of *Schedulable Notice Boards*: for days on which no Order is announced for Workflow 1, the dependency is ignored.
+  - During weekends Workflow 1 will not start. To allow Workflow 2 starting on weekends, the dependency is mapped to the Daily Plan by use of *Plannable Notice Boards*: for days on which no Order is announced for Workflow 1, the dependency is ignored.
 
 Notice Boards are managed from the following panels:
 
@@ -30,7 +30,7 @@ For a Notice Board the following inputs are available:
 
 - **Name** is the unique identifier of a Notice Board, see [Object Naming Rules](/object-naming-rules).
 - **Title** holds an optional explanation of the Notice Board's purpose.
-- **Notice Board Type** is one of *Global Notice Board* or *Schedulable Notice Board*
+- **Notice Board Type** is one of *Global Notice Board* or *Plannable Notice Board*
 
 ### Global Notice Boards
 
@@ -42,7 +42,7 @@ For a Notice Board the following inputs are available:
     - *Matching Order Name* extracts the Order name using the expression: *replaceAll($js7OrderId, '^#[0-9]{4}-[0-9]{2}-[0-9]{2}#.*-([^:]*)(?::[^|]*)?([|].*)?$', '$1$2')*
 - **Notice ID for Expecting Order** should hold the same expression as the *Notice ID for Posting Order*.
 
-### Schedulable Notice Boards
+### Plannable Notice Boards
 
 - **Notice ID for Posting Order** holds a constant value or an expression derived from the posting Order:
   - An empty value can be used and a string can be used specifying a constant value.
@@ -85,7 +85,7 @@ Workflow Instructions for Notice Boards offer the following options:
 
 - [JS7 - Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Notice+Boards)
   - [JS7 - Global Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Global+Notice+Boards)
-  - [JS7 - Schedulable Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Schedulable+Notice+Boards)
+  - [JS7 - Plannable Notice Boards](https://kb.sos-berlin.com/display/JS7/JS7+-+Plannable+Notice+Boards)
 - [JS7 - Workflow Instructions - Dependencies](https://kb.sos-berlin.com/display/JS7/JS7+-+Workflow+Instructions+-+Dependencies)  
   - [JS7 - PostNotices Instruction](https://kb.sos-berlin.com/display/JS7/JS7+-+PostNotices+Instruction)
   - [JS7 - ExpectNotices Instruction](https://kb.sos-berlin.com/display/JS7/JS7+-+ExpectNotices+Instruction)
