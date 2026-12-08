@@ -3971,6 +3971,20 @@
       "tooltip.x509Certificate": "X.509 Zertifikat",
       "tooltip.keyExpiredOn": "Ablaufdatum",
       "tooltip.certificateExpiredOn": "Ablaufdatum des Zertifikats",
+      "label.subject": "Subject",
+      "label.issuer": "Issuer",
+      "label.notBefore": "Not Before",
+      "label.notAfter": "Not After",
+      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
+      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
+      "label.signingCertificateExpiring": "Signing Certificate expires soon",
+      "label.signingCertificateExpired": "Signing Certificate has expired",
+      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
+      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
+      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
+      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
+      "tooltip.notBefore": "Start of the Certificate's validity period",
+      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
       "popup.deleteSubmissions": "Sind Sie sicher, dass Sie das Zertifikat löschen wollen?"
     },
     "gitManagement": {
@@ -4330,7 +4344,8 @@
       "git": "Git Integration",
       "lognotification": "Protokollbenachrichtigungsdienst",
       "identityService": "Identitätsdienst",
-      "kiosk": "Kiosk-Modus"
+      "kiosk": "Kiosk-Modus",
+      "certificates": "Certificates"
     },
     "label.name": "Name",
     "label.default": "Voreinstellung",
@@ -4576,6 +4591,13 @@
       "view_monitor_system_notification_duration": "Die Dauer in Sekunden, für die die Ansicht *ÜBERWACHUNG -> Systembenachrichtigungen* angezeigt wird.\n\nDer Wert 0 schließt die Ansicht im Kiosk-Modus aus.\n\nBei einem Wert >10 wird die Ansicht im Kiosk-Modus angezeigt.",
       "view_history_tasks_duration": "Die Dauer in Sekunden, für die die  Ansicht *HISTORIE -> Prozesse* angezeigt wird.\n\nDer Wert 0 schließt die Ansicht im Kiosk-Modus aus.\n\nBei einem Wert >10 wird die Ansicht im Kiosk-Modus angezeigt.",
       "view_history_orders_duration": "Die Dauer in Sekunden, für die die  Ansicht *HISTORIE -> Aufträge* angezeigt wird.\n\nDer Wert 0 schließt die Ansicht im Kiosk-Modus aus.\n\nBei einem Wert >10 wird die Ansicht im Kiosk-Modus angezeigt."
+    },
+    "certificates": {
+      "group": "Certificate Expiration Alert",
+      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
+      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "ssl_certificate_expiration": "ssl_certificate_expiration",
+      "signing_certificate_expiration": "signing_certificate_expiration"
     }
   },
   "user": {

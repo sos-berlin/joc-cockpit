@@ -3970,6 +3970,20 @@
       "tooltip.x509Certificate": "X.509 Certificate",
       "tooltip.keyExpiredOn": "Key expiration date",
       "tooltip.certificateExpiredOn": "Certificate expired on",
+      "label.subject": "Subject",
+      "label.issuer": "Issuer",
+      "label.notBefore": "Not Before",
+      "label.notAfter": "Not After",
+      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
+      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
+      "label.signingCertificateExpiring": "Signing Certificate expires soon",
+      "label.signingCertificateExpired": "Signing Certificate has expired",
+      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
+      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
+      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
+      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
+      "tooltip.notBefore": "Start of the Certificate's validity period",
+      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
       "popup.deleteSubmissions": "Are you sure that you want to delete the Certificate?"
     },
     "gitManagement": {
@@ -4329,7 +4343,8 @@
       "git": "Git Integration",
       "lognotification": "Log Notification Service",
       "identityService": "Identity Service",
-      "kiosk": "Kiosk Mode"
+      "kiosk": "Kiosk Mode",
+      "certificates": "Certificates"
     },
     "label.name": "Name",
     "label.default": "Default",
@@ -4575,6 +4590,13 @@
       "view_monitor_system_notification_duration": "The duration in seconds for which the *MONITOR -> System Notifications* view will be displayed.\n\nA value 0 excludes the view from kiosk mode.\n\nA value >10 displays the view in kiosk mode.",
       "view_history_tasks_duration": "The duration in seconds for which the *HISTORY -> Tasks* view will be displayed.\n\nA value 0 excludes the view from kiosk mode.\n\nA value >10 displays the view in kiosk mode.",
       "view_history_orders_duration": "The duration in seconds for which the *HISTORY -> Orders* view will be displayed.\n\nA value 0 excludes the view from kiosk mode.\n\nA value >10 displays the view in kiosk mode."
+    },
+    "certificates": {
+      "group": "Certificate Expiration Alert",
+      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
+      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "ssl_certificate_expiration": "ssl_certificate_expiration",
+      "signing_certificate_expiration": "signing_certificate_expiration"
     }
   },
   "user": {

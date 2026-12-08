@@ -3971,6 +3971,20 @@
       "tooltip.x509Certificate": "証明書",
       "tooltip.keyExpiredOn": "鍵有効期限",
       "tooltip.certificateExpiredOn": "証明書有効期限",
+      "label.subject": "Subject",
+      "label.issuer": "Issuer",
+      "label.notBefore": "Not Before",
+      "label.notAfter": "Not After",
+      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
+      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
+      "label.signingCertificateExpiring": "Signing Certificate expires soon",
+      "label.signingCertificateExpired": "Signing Certificate has expired",
+      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
+      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
+      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
+      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
+      "tooltip.notBefore": "Start of the Certificate's validity period",
+      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
       "popup.deleteSubmissions": "本当に証明書を削除しますか?"
     },
     "gitManagement": {
@@ -4330,7 +4344,8 @@
       "git": "Git設定",
       "lognotification": "ログ通知サービス",
       "identityService": "IDサービス",
-      "kiosk": "キオスクモード"
+      "kiosk": "キオスクモード",
+      "certificates": "Certificates"
     },
     "label.name": "名称",
     "label.default": "デフォルト",
@@ -4576,6 +4591,13 @@
       "view_monitor_system_notification_duration": "モニター->システム通知画面を表示する時間を秒単位で指定します。値0は、ビューをキオスクモードから除外します。値が10を超えると、ビューはキオスクモードで表示されます。",
       "view_history_tasks_duration": "履歴->タスク画面が表示される時間を秒単位で指定します。値0は、ビューをキオスクモードから除外します。値>10は、ビューをキオスクモードで表示します。",
       "view_history_orders_duration": "履歴->オーダー画面が表示される時間を秒単位で指定します。値0はビューをキオスクモードから除外します。値>10はキオスクモードでビューを表示します。"
+    },
+    "certificates": {
+      "group": "Certificate Expiration Alert",
+      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
+      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "ssl_certificate_expiration": "ssl_certificate_expiration",
+      "signing_certificate_expiration": "signing_certificate_expiration"
     }
   },
   "user": {

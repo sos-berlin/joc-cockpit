@@ -3971,6 +3971,20 @@
       "tooltip.x509Certificate": "Сертификат X.509",
       "tooltip.keyExpiredOn": "Дата окончания срока действия",
       "tooltip.certificateExpiredOn": "Дата окончания срока действия сертификата",
+      "label.subject": "Subject",
+      "label.issuer": "Issuer",
+      "label.notBefore": "Not Before",
+      "label.notAfter": "Not After",
+      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
+      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
+      "label.signingCertificateExpiring": "Signing Certificate expires soon",
+      "label.signingCertificateExpired": "Signing Certificate has expired",
+      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
+      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
+      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
+      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
+      "tooltip.notBefore": "Start of the Certificate's validity period",
+      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
       "popup.deleteSubmissions": "Вы уверены, что хотите удалить сертификат?"
     },
     "gitManagement": {
@@ -4330,7 +4344,8 @@
       "git": "Интеграция Git",
       "lognotification": "Служба 'Уведомления по журналу'",
       "identityService": "Службы идентификации",
-      "kiosk": "Режим киоска"
+      "kiosk": "Режим киоска",
+      "certificates": "Certificates"
     },
     "label.name": "Название",
     "label.default": "По умолчанию",
@@ -4576,6 +4591,13 @@
       "view_monitor_system_notification_duration": "Длительность отображения раздела *МОНИТОРИНГ -> Системные уведомления* в режиме киоска в секундах.\n\nЗначение 0 исключает раздел из режима киоска.\n\nПри значении >10 раздел отображается в режиме киоска.",
       "view_history_tasks_duration": "Длительность отображения раздела *ИСТОРИЯ -> Процессы задач* в режиме киоска в секундах.\n\nЗначение 0 исключает раздел из режима киоска.\n\nПри значении >10 раздел отображается в режиме киоска.",
       "view_history_orders_duration": "Длительность отображения раздела *ИСТОРИЯ -> Задания* в режиме киоска в секундах.\n\nЗначение 0 исключает раздел из режима киоска.\n\nПри значении >10 раздел отображается в режиме киоска."
+    },
+    "certificates": {
+      "group": "Certificate Expiration Alert",
+      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
+      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "ssl_certificate_expiration": "ssl_certificate_expiration",
+      "signing_certificate_expiration": "signing_certificate_expiration"
     }
   },
   "user": {
