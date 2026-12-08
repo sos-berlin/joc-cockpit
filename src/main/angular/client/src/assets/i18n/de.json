@@ -3971,20 +3971,20 @@
       "tooltip.x509Certificate": "X.509 Zertifikat",
       "tooltip.keyExpiredOn": "Ablaufdatum",
       "tooltip.certificateExpiredOn": "Ablaufdatum des Zertifikats",
-      "label.subject": "Subject",
-      "label.issuer": "Issuer",
-      "label.notBefore": "Not Before",
-      "label.notAfter": "Not After",
+      "label.subject": "Antragsteller",
+      "label.issuer": "Herausgeber",
+      "label.notBefore": "Nicht vor",
+      "label.notAfter": "Nicht nach",
       "label.fingerprintSHA256": "Fingerprint (SHA-256)",
       "label.fingerprintSHA1": "Fingerprint (SHA-1)",
-      "label.signingCertificateExpiring": "Signing Certificate expires soon",
-      "label.signingCertificateExpired": "Signing Certificate has expired",
-      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
-      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
-      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
-      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
-      "tooltip.notBefore": "Start of the Certificate's validity period",
-      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
+      "label.signingCertificateExpiring": "Signierzertifikat läuft bald ab",
+      "label.signingCertificateExpired": "Signierzertifikat ist abgelaufen",
+      "message.signingCertificateExpiring": "Das Signierzertifikat Ihres Kontos läuft am {{date}} ab. Verbleibende Tage: {{days}}.",
+      "message.signingCertificateExpired": "Das Signierzertifikat Ihres Kontos läuft am {{date}} ab.",
+      "message.renewSigningCertificate": "Erneuern Sie das Signierzertifikat in der Seite 'Verwaltung Signierschlüssel' Ihres Profils.",
+      "tooltip.issuer": "Der Distinguished Name der Zertifizierungsstelle, die das Zertifikat ausgestellt hat",
+      "tooltip.notBefore": "Der Beginn der Gültigkeitsperiode des Zertifikats",
+      "tooltip.fingerprint": "Hashwert, der das Zertifikat eindeutig identifiziert",
       "popup.deleteSubmissions": "Sind Sie sicher, dass Sie das Zertifikat löschen wollen?"
     },
     "gitManagement": {
@@ -4345,7 +4345,7 @@
       "lognotification": "Protokollbenachrichtigungsdienst",
       "identityService": "Identitätsdienst",
       "kiosk": "Kiosk-Modus",
-      "certificates": "Certificates"
+      "certificates": "Zertifikate"
     },
     "label.name": "Name",
     "label.default": "Voreinstellung",
@@ -4593,9 +4593,9 @@
       "view_history_orders_duration": "Die Dauer in Sekunden, für die die  Ansicht *HISTORIE -> Aufträge* angezeigt wird.\n\nDer Wert 0 schließt die Ansicht im Kiosk-Modus aus.\n\nBei einem Wert >10 wird die Ansicht im Kiosk-Modus angezeigt."
     },
     "certificates": {
-      "group": "Certificate Expiration Alert",
-      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
-      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "group": "Warnung für Ablauf des Zertifkats",
+      "label.ssl_certificate_expiration": "Frist bis zum Ablauf von SSL Zertifikaten",
+      "label.signing_certificate_expiration": "Frist bis zum Ablauf von Signierzertifikaten",
       "ssl_certificate_expiration": "ssl_certificate_expiration",
       "signing_certificate_expiration": "signing_certificate_expiration"
     }
