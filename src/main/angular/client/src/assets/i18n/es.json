@@ -3971,6 +3971,20 @@
       "tooltip.x509Certificate": "Certificado X.509",
       "tooltip.keyExpiredOn": "Fecha de expiración de la clave",
       "tooltip.certificateExpiredOn": "Certificado expirado el",
+      "label.subject": "Subject",
+      "label.issuer": "Issuer",
+      "label.notBefore": "Not Before",
+      "label.notAfter": "Not After",
+      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
+      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
+      "label.signingCertificateExpiring": "Signing Certificate expires soon",
+      "label.signingCertificateExpired": "Signing Certificate has expired",
+      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
+      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
+      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
+      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
+      "tooltip.notBefore": "Start of the Certificate's validity period",
+      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
       "popup.deleteSubmissions": "¿Está seguro de que desea eliminar el Certificado?"
     },
     "gitManagement": {
@@ -4330,7 +4344,8 @@
       "git": "Integración Git",
       "lognotification": "Servicio de notificación de Logs",
       "identityService": "Servicio de Identidad",
-      "kiosk": "Modo kiosco"
+      "kiosk": "Modo kiosco",
+      "certificates": "Certificates"
     },
     "label.name": "Nombre",
     "label.default": "Predeterminado",
@@ -4576,6 +4591,13 @@
       "view_monitor_system_notification_duration": "Duración en segundos durante la cual se muestra la vista *MONITOR -> Notificaciones del Sistema*.\n\nEl valor 0 excluye la vista del modo kiosco.\n\nUn valor >10 permite mostrar la vista en el modo kiosco.",
       "view_history_tasks_duration": "Duración en segundos durante la cual se muestra la vista *HISTORY -> Tasks*.\n\nEl valor 0 excluye la vista del modo kiosco.\n\nUn valor >10 permite mostrar la vista en el modo kiosco.",
       "view_history_orders_duration": "Duración en segundos durante la cual se muestra la vista *HISTORY -> Orders*.\n\nEl valor 0 excluye la vista del modo kiosco.\n\nUn valor >10 permite mostrar la vista en el modo kiosco."
+    },
+    "certificates": {
+      "group": "Certificate Expiration Alert",
+      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
+      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "ssl_certificate_expiration": "ssl_certificate_expiration",
+      "signing_certificate_expiration": "signing_certificate_expiration"
     }
   },
   "user": {
