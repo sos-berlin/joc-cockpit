@@ -1730,6 +1730,12 @@ export class DependenciesComponent {
       let completed = false;
       const view = this.getGroupView(g);
       const noOrderAtAll = g.state === 'none' && !view.order.some(n => n.completed);
+      if (this.mode === 'timeline' && this.firstSetCompleted(g, view)) {
+        // Timeline: fulfilled with the first set of orders, whatever later orders of the day do
+        cat = {key: 'success', kind: 'success', state: 'completed'};
+        this.categoryCache.set(g.id, cat);
+        return cat;
+      }
       // Same priority as the Explanation, so chip, status and text always name the same order:
       // 1. the first workflow with a failed, suspended or broken order (any of its orders),
       // 2. the first blocked order, 3. a missing workflow, 4. Attention, 5. Routine, 6. Success.
@@ -1994,20 +2000,67 @@ export class DependenciesComponent {
     return this.timeConsumption.get(path) ?? this.timeConsumption.get(nameOf(path));
   }
 
+  /**
+   * The first live order of a workflow (earliest planned start), in one pass: with thousands of orders per
+   * workflow, looking up and sorting all of them on every recalculation is too slow.
+   */
+  private firstLiveOrder(n: DepNode): any {
+    let first: any = null;
+    for (const id of n.orderIds || []) {
+      const o: any = this.getOrderDetails(id);
+      if (o && (!first || (o.scheduledFor ?? Infinity) < (first.scheduledFor ?? Infinity))) {
+        first = o;
+      }
+    }
+    return first;
+  }
+
+  /**
+   * The first set of orders counts (Andreas): the first completed order of the day (history) is the
+   * workflow's order if it is not later than the earliest live order. Then the workflow is completed for the
+   * Timeline, also when later orders of the day exist.
+   */
+  private firstOrderDone(n: DepNode, first: any): boolean {
+    const done = this.historyTimes.get(n.path)?.done ?? null;
+    const liveAt = typeof first?.scheduledFor === 'number' ? first.scheduledFor : null;
+    return !!done && (!first || liveAt === null || (done.planned ?? done.start ?? Infinity) <= liveAt);
+  }
+
+  /**
+   * Timeline: the Critical Path is fulfilled with its first set of orders - every workflow it needs completed
+   * its first order of the day. The status chips of the Timeline count such a path as completed, like its
+   * row; before, the chips came from the live orders only and showed e.g. "Scheduled" for new orders added
+   * after the first run (Gitesh, JOC-2343). Same rules as the timing (workflowFacts, computePathTiming).
+   */
+  private firstSetCompleted(g: DepGroup, v: GroupView): boolean {
+    const noOrderAtAll = g.state === 'none' && !v.order.some(n => n.completed);
+    if (noOrderAtAll) {
+      return false;
+    }
+    let rows = 0;
+    for (const n of v.order) {
+      const first = this.firstLiveOrder(n);
+      if (!first && !n.completed && !this.historyTimes.get(n.path)?.done) {
+        if (v.neededMissing.has(n.path)) {
+          return false;
+        }
+        // a workflow the path does not need (no row in the Timeline)
+        continue;
+      }
+      rows++;
+      if (!(this.firstOrderDone(n, first) || (!first && n.completed))) {
+        return false;
+      }
+    }
+    return rows > 0;
+  }
+
   private workflowFacts(g: DepGroup): Map<string, WorkflowFacts> {
     const v = this.getGroupView(g);
     const facts = new Map<string, WorkflowFacts>();
     const noOrderAtAll = g.state === 'none' && !v.order.some(n => n.completed);
     v.order.forEach(n => {
-      // the first order of the day (earliest planned start) in one pass: with thousands of orders per
-      // workflow, looking up and sorting all of them on every recalculation is too slow
-      let first: any = null;
-      for (const id of n.orderIds || []) {
-        const o: any = this.getOrderDetails(id);
-        if (o && (!first || (o.scheduledFor ?? Infinity) < (first.scheduledFor ?? Infinity))) {
-          first = o;
-        }
-      }
+      const first = this.firstLiveOrder(n);
       const avgMs = this.durationsOf(n.path)?.avgMs ?? null;
       const neededMissing = v.neededMissing.has(n.path) || noOrderAtAll;
       // The first set of orders counts: the first order of the Plan day is the earlier one of the first
@@ -2016,7 +2069,7 @@ export class DependenciesComponent {
       // later live order was taken and combined with the start from the history (Andreas: 13 h 45 min).
       const done = this.historyTimes.get(n.path)?.done ?? null;
       const liveAt = typeof first?.scheduledFor === 'number' ? first.scheduledFor : null;
-      if (done && (!first || liveAt === null || (done.planned ?? done.start ?? Infinity) <= liveAt)) {
+      if (this.firstOrderDone(n, first)) {
         facts.set(n.path, {
           avgMs, state: 'FINISHED', orderId: null, completed: true,
           scheduledFor: done.planned, startedAt: done.start, endedAt: done.end, neededMissing
@@ -2092,9 +2145,10 @@ export class DependenciesComponent {
 
   /**
    * Target completion "hh:mm[:ss]" on the selected Plan day; "24:00[:00]" is the end of the Plan day.
-   * Only if this time is already in the past, the next day is meant (e.g. at 23:30 a target of 06:00).
-   * Before, a time earlier than the path's start was taken as the next day: a target to complete EARLIER
-   * than planned became a target ~22 hours later (Delay -22:08 h, Orders moved to the next day).
+   * The target always refers to the selected Plan day: a time in the past cannot be met, the Timeline shows
+   * "cannot be met" with the earliest possible completion, and "Modify start times" moves the Orders to their
+   * earliest start. Before, a target in the past was moved to the next day, and the Orders got start times on
+   * the next day while they belong to the selected Plan day (Gitesh, JOC-2343).
    */
   setTimelineTarget(e: { id: string; time: string }): void {
     const g = this.model?.groups.find(x => x.id === e.id);
@@ -2105,11 +2159,7 @@ export class DependenciesComponent {
     const [h, m, sec] = e.time.split(':').map(Number);
     const day = new Date(this.selectedDate);
     day.setHours(h, m, sec || 0, 0);
-    let target = day.getTime();
-    if (target < Date.now()) {
-      target += 24 * 3600000;
-    }
-    this.timelineTargets.set(g.id, target);
+    this.timelineTargets.set(g.id, day.getTime());
     this.timelineCache.delete(g.id);
     this.updatePage();
     this.cd.markForCheck();
