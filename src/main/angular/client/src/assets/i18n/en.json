@@ -3980,7 +3980,7 @@
       "label.signingCertificateExpired": "Signing Certificate has expired",
       "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
       "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
-      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
+      "message.renewSigningCertificate": "Renew the Signing Certificate from the 'Signature Key Management' tab of your Profile.",
       "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
       "tooltip.notBefore": "Start of the Certificate's validity period",
       "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
@@ -4593,8 +4593,8 @@
     },
     "certificates": {
       "group": "Certificate Expiration Alert",
-      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
-      "label.signing_certificate_expiration": "Signing Certificate Expiration",
+      "label.ssl_certificate_expiration": "Time remaining before SSL Certificate Expiration",
+      "label.signing_certificate_expiration": "Time remaining before Signing Certificate Expiration",
       "ssl_certificate_expiration": "ssl_certificate_expiration",
       "signing_certificate_expiration": "signing_certificate_expiration"
     }
