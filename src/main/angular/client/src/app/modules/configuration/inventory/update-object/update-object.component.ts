@@ -854,14 +854,14 @@ export class UpdateObjectComponent {
       if (object.env && object.env.length > 0) {
         obj.env = this.coreService.clone(object.env);
         obj.env.filter((env) => {
-          this.coreService.addSlashToString(env, 'value');
+          this.coreService.storeExpressionRow(env, 'E');
         });
         this.coreService.convertArrayToObject(obj, 'env', true);
       }
       if (object.arguments && object.arguments.length > 0) {
         obj.arguments = this.coreService.clone(object.arguments);
         obj.arguments.filter((argu) => {
-          this.coreService.addSlashToString(argu, 'value');
+          this.coreService.storeExpressionRow(argu, 'E');
         });
         this.coreService.convertArrayToObject(obj, 'arguments', true);
       }
@@ -871,7 +871,7 @@ export class UpdateObjectComponent {
       }
       if (this.checkboxObjects.directoryExpr) {
         obj.directoryExpr = object.directoryExpr;
-        this.coreService.addSlashToString(obj, 'directoryExpr');
+        obj.directoryExpr = this.coreService.toStoredValue(obj.directoryExpr, 'V');
       }
       if (this.checkboxObjects.pattern) {
         obj.pattern = object.pattern;

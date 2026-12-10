@@ -221,7 +221,7 @@
             </label>
             <div [ngClass]="{'has-error' : (directory.dirty || directory.touched) && directory.invalid}"
                  class="col-lg-9 col-xl-8 col-xxl-6">
-              <input #directory="ngModel" (blur)="saveJSON()" [(ngModel)]="fileOrder.configuration.directoryExpr" [readonly]="isTrash" autocomplete="off"
+              <input appExpressionHint #directory="ngModel" (blur)="saveJSON()" [(ngModel)]="fileOrder.configuration.directoryExpr" [readonly]="isTrash" autocomplete="off"
                      class="form-control"
                      name="directory" placeholder="{{'inventory.placeholder.directory' | translate}}" type="text">
             </div>

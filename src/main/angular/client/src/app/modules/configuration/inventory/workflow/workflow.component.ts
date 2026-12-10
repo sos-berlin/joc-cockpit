@@ -3033,7 +3033,7 @@ export class JobComponent {
             });
           }
           if (res.jobTemplate.arguments[key].type === 'String') {
-            this.coreService.removeSlashToString(res.jobTemplate.arguments[key], 'default');
+            res.jobTemplate.arguments[key].default = this.coreService.toShownValue(res.jobTemplate.arguments[key].default, 'E');
           } else if (res.jobTemplate.arguments[key].type === 'Boolean') {
             res.jobTemplate.arguments[key].default = (res.jobTemplate.arguments[key].default === true || res.jobTemplate.arguments[key].default === 'true');
           }
@@ -3113,14 +3113,14 @@ export class JobComponent {
       if (!isArray(this.selectedNode.job.executable.arguments)) {
         this.selectedNode.job.executable.arguments = this.coreService.convertObjectToArray(this.selectedNode.job.executable, 'arguments');
         this.selectedNode.job.executable.arguments.forEach((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'E');
         });
       }
       this.selectedNode.job.executable.jobArguments = result.executable.jobArguments || [];
       if (!isArray(this.selectedNode.job.executable.jobArguments)) {
         this.selectedNode.job.executable.jobArguments = this.coreService.convertObjectToArray(this.selectedNode.job.executable, 'jobArguments');
         this.selectedNode.job.executable.jobArguments.forEach((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'E');
         });
       }
     } else {
@@ -3128,7 +3128,7 @@ export class JobComponent {
       if (!isArray(this.selectedNode.job.executable.env)) {
         this.selectedNode.job.executable.env = this.coreService.convertObjectToArray(this.selectedNode.job.executable, 'env');
         this.selectedNode.job.executable.env.forEach((env) => {
-          this.coreService.removeSlashToString(env, 'value');
+          this.coreService.loadExpressionRow(env, 'E');
         });
       }
     }
@@ -4241,7 +4241,7 @@ export class JobComponent {
     this.getJobTemplate();
     this.selectedNode.obj.defaultArguments = this.coreService.convertObjectToArray(this.selectedNode.obj, 'defaultArguments');
     this.selectedNode.obj.defaultArguments.forEach((argu) => {
-      this.coreService.removeSlashToString(argu, 'value');
+      this.coreService.loadExpressionRow(argu, 'V');
     });
     if (this.selectedNode.obj.defaultArguments && this.selectedNode.obj.defaultArguments.length === 0) {
       this.addArgument();
@@ -4306,7 +4306,7 @@ export class JobComponent {
     if (this.hasLicense && (this.selectedNode.job.subagentClusterIdExpr || this.selectedNode.job.withSubagentClusterIdExpr)) {
       this.selectedNode.radio = 'expression';
       if (this.selectedNode.job.subagentClusterIdExpr) {
-        this.coreService.removeSlashToString(this.selectedNode.job, 'subagentClusterIdExpr');
+        this.selectedNode.job.subagentClusterIdExpr = this.coreService.toShownValue(this.selectedNode.job.subagentClusterIdExpr, 'V');
       }
     } else {
       this.selectedNode.radio = 'agent';
@@ -4329,7 +4329,7 @@ export class JobComponent {
       if (!isArray(this.selectedNode.job.defaultArguments)) {
         this.selectedNode.job.defaultArguments = this.coreService.convertObjectToArray(this.selectedNode.job, 'defaultArguments');
         this.selectedNode.job.defaultArguments.forEach((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'V');
         });
       }
     }
@@ -4339,7 +4339,7 @@ export class JobComponent {
       if (!isArray(this.selectedNode.job.executable.arguments)) {
         this.selectedNode.job.executable.arguments = this.coreService.convertObjectToArray(this.selectedNode.job.executable, 'arguments');
         this.selectedNode.job.executable.arguments.forEach((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'E');
         });
       }
     }
@@ -4350,7 +4350,7 @@ export class JobComponent {
       if (!isArray(this.selectedNode.job.executable.jobArguments)) {
         this.selectedNode.job.executable.jobArguments = this.coreService.convertObjectToArray(this.selectedNode.job.executable, 'jobArguments');
         this.selectedNode.job.executable.jobArguments.forEach((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'E');
         });
       }
     }
@@ -4361,7 +4361,7 @@ export class JobComponent {
       if (!isArray(this.selectedNode.job.executable.env)) {
         this.selectedNode.job.executable.env = this.coreService.convertObjectToArray(this.selectedNode.job.executable, 'env');
         this.selectedNode.job.executable.env.forEach((env) => {
-          this.coreService.removeSlashToString(env, 'value');
+          this.coreService.loadExpressionRow(env, 'E');
         });
       }
     }
@@ -5417,6 +5417,8 @@ export class WorkflowComponent {
   isCopiedWorkflow = false;
   copiedWorkflowJobTags: any = {};
   lastSavedOrderPreparation: any = null;
+  // JOC-2364: stored values of the workflow variables as loaded, kept outside the parameter objects so they never reach the JSON
+  private storedVariableValues: any = {};
   modalWidth = 800;
   modalHeight = 600;
   @ViewChild('menu', {static: true}) menu: NzDropdownMenuComponent;
@@ -7718,8 +7720,10 @@ export class WorkflowComponent {
       this.variableDeclarations.allowUndeclared = this.orderPreparation.allowUndeclared;
       if (this.orderPreparation.parameters && !isEmpty(this.orderPreparation.parameters)) {
         const temp = this.coreService.clone(this.orderPreparation.parameters);
+        this.storedVariableValues = {};
         this.variableDeclarations.parameters = Object.entries(temp).map(([k, v]) => {
           const val: any = v;
+          const stored: any = this.storedVariableValues[k] = {};
           if (val.type === 'List' || val.type === 'Map') {
             delete val.default;
             delete val.final;
@@ -7735,25 +7739,20 @@ export class WorkflowComponent {
           } else if (val.final) {
             delete val.listParameters;
             val.type = 'Final';
-            this.coreService.removeSlashToString(val, 'final');
+            stored.final = val.final;
+            val.final = this.coreService.toShownValue(val.final, 'V');
           } else if (val.default) {
             delete val.listParameters;
             if (val.type === 'String') {
-              if (val.default != "\"\"") {
-                this.coreService.removeSlashToString(val, 'default');
-              }
+              stored.default = val.default;
+              val.default = this.coreService.toShownValue(val.default, 'V');
             } else if (val.type === 'Boolean') {
               val.default = (val.default === true || val.default === 'true');
             }
           }
           if (val.list) {
-            let list = [];
-            val.list.forEach((val) => {
-              let obj = {name: val};
-              this.coreService.removeSlashToString(obj, 'name');
-              list.push(obj);
-            });
-            val.list = list;
+            stored.list = [...val.list];
+            val.list = val.list.map((item) => ({name: this.coreService.toShownValue(item, 'V')}));
           }
           return {name: k, value: val};
         });
@@ -7931,7 +7930,7 @@ export class WorkflowComponent {
                     }
                   }
                   const obj = {name: k1, value: v1, type, isRequired};
-                  this.coreService.removeSlashToString(obj, 'value');
+                  obj.value = this.coreService.toShownValue(obj.value, 'E');
                   this.coreService.checkDataType(obj);
                   return obj;
                 });
@@ -8073,7 +8072,7 @@ export class WorkflowComponent {
             isRequired: false
           };
           if (this.selectedNode.obj.argumentList[i].value.default) {
-            this.coreService.removeSlashToString(this.selectedNode.obj.argumentList[i].value, 'default');
+            this.selectedNode.obj.argumentList[i].value.default = this.coreService.toShownValue(this.selectedNode.obj.argumentList[i].value.default, 'E');
             if (this.selectedNode.obj.argumentList[i].value.type === 'Boolean') {
               this.selectedNode.obj.argumentList[i].value.default = (this.selectedNode.obj.argumentList[i].value.default === true || this.selectedNode.obj.argumentList[i].value.default === 'true');
             }
@@ -13056,7 +13055,7 @@ export class WorkflowComponent {
                 if ((self.selectedNode.newObj.arguments && self.selectedNode.newObj.arguments.length > 0)) {
                   argu.arguments = self.coreService.clone(self.selectedNode.newObj.arguments);
                   argu.arguments.forEach((item) => {
-                    self.coreService.addSlashToString(item, 'value');
+                    item.value = self.coreService.toStoredValue(item.value, 'E');
                   });
                   self.coreService.convertArrayToObject(argu, 'arguments', false);
                 } else {
@@ -13070,7 +13069,7 @@ export class WorkflowComponent {
                         const listObj = {};
                         item.actualList[i].forEach((data) => {
                           if (data.value !== undefined) {
-                            self.coreService.addSlashToString(data, 'value');
+                            data.value = self.coreService.toStoredValue(data.value, 'E');
                             listObj[data.name] = data.value;
                           }
                         });
@@ -13094,7 +13093,7 @@ export class WorkflowComponent {
                       item.actualMap[i].forEach((data) => {
 
                         if (data.value !== undefined) {
-                          self.coreService.addSlashToString(data, 'value');
+                          data.value = self.coreService.toStoredValue(data.value, 'E');
                           mapObj[data.name] = data.value;
                         }
 
@@ -13310,7 +13309,7 @@ export class WorkflowComponent {
               } else {
                 delete self.selectedNode.newObj.agentName1;
                 if (self.selectedNode.newObj.subagentClusterIdExpr) {
-                  self.coreService.addSlashToString(self.selectedNode.newObj, 'subagentClusterIdExpr');
+                  self.selectedNode.newObj.subagentClusterIdExpr = self.coreService.toStoredValue(self.selectedNode.newObj.subagentClusterIdExpr, 'V');
                 }
               }
               const edit5 = new mxCellAttributeChange(
@@ -13357,7 +13356,7 @@ export class WorkflowComponent {
             } else {
               delete self.selectedNode.newObj.agentName1;
               if (self.selectedNode.newObj.subagentClusterIdExpr) {
-                self.coreService.addSlashToString(self.selectedNode.newObj, 'subagentClusterIdExpr');
+                self.selectedNode.newObj.subagentClusterIdExpr = self.coreService.toStoredValue(self.selectedNode.newObj.subagentClusterIdExpr, 'V');
               }
             }
             const edit5 = new mxCellAttributeChange(
@@ -13367,7 +13366,7 @@ export class WorkflowComponent {
               obj.cell, 'subagentClusterId', self.selectedNode.newObj.subagentClusterId);
             graph.getModel().execute(edit6);
             if (self.selectedNode.newObj.subagentClusterIdExpr) {
-              self.coreService.addSlashToString(self.selectedNode.newObj, 'subagentClusterIdExpr');
+              self.selectedNode.newObj.subagentClusterIdExpr = self.coreService.toStoredValue(self.selectedNode.newObj.subagentClusterIdExpr, 'V');
             }
             const edit7 = new mxCellAttributeChange(
               obj.cell, 'subagentClusterIdExpr', self.selectedNode.newObj.subagentClusterIdExpr);
@@ -13532,7 +13531,7 @@ export class WorkflowComponent {
           } else {
             delete self.selectedNode.job.agentName1;
             if (self.selectedNode.job.subagentClusterIdExpr) {
-              self.coreService.addSlashToString(self.selectedNode.job, 'subagentClusterIdExpr');
+              self.selectedNode.job.subagentClusterIdExpr = self.coreService.toStoredValue(self.selectedNode.job.subagentClusterIdExpr, 'V');
             }
           }
 
@@ -13545,7 +13544,7 @@ export class WorkflowComponent {
           if (self.selectedNode.newObj.defaultArguments) {
             if (isArray(self.selectedNode.newObj.defaultArguments)) {
               self.selectedNode.newObj.defaultArguments = self.selectedNode.newObj.defaultArguments.filter((argu) => {
-                self.coreService.addSlashToString(argu, 'value');
+                self.coreService.storeExpressionRow(argu, 'V');
                 return !argu.invalid;
               });
             }
@@ -13687,12 +13686,11 @@ export class WorkflowComponent {
               if (isArray(arg.value)) {
                 arg.value.forEach((item, index) => {
                   for (const prop in arg.value[index]) {
-                    self.coreService.removeSlashToString(arg.value[index], prop, 'AddOrder');
+                    arg.value[index][prop] = self.coreService.toShownValue(arg.value[index][prop], 'E');
                   }
                 });
               } else {
-                self.coreService.removeSlashToString(arg, 'value');
-
+                arg.value = self.coreService.toShownValue(arg.value, 'E');
               }
             });
           }
@@ -13797,7 +13795,7 @@ export class WorkflowComponent {
             }
             obj.subagentClusterIdExpr = cell.getAttribute('subagentClusterIdExpr');
             if (obj.subagentClusterIdExpr) {
-              self.coreService.removeSlashToString(obj, 'subagentClusterIdExpr');
+              obj.subagentClusterIdExpr = self.coreService.toShownValue(obj.subagentClusterIdExpr, 'V');
             }
           }
           obj.subagentIdVariable = cell.getAttribute('subagentIdVariable');
@@ -13824,7 +13822,7 @@ export class WorkflowComponent {
           }
           obj.subagentClusterIdExpr = cell.getAttribute('subagentClusterIdExpr');
           if (obj.subagentClusterIdExpr) {
-            self.coreService.removeSlashToString(obj, 'subagentClusterIdExpr');
+            obj.subagentClusterIdExpr = self.coreService.toShownValue(obj.subagentClusterIdExpr, 'V');
           }
         } else if (cell.value.tagName === 'Options') {
           obj.stopOnFailure = cell.getAttribute('stopOnFailure');
@@ -16756,7 +16754,9 @@ export class WorkflowComponent {
     for (const prop in data.jobs) {
       if (data.jobs[prop] && data.jobs[prop].executable) {
         if (data.jobs[prop].executable.env && isArray(data.jobs[prop].executable.env)) {
-          this.coreService.addSlashToStringForEvn(data.jobs[prop].executable);
+          data.jobs[prop].executable.env.forEach((env) => {
+            this.coreService.storeExpressionRow(env, 'E');
+          });
           if (data.jobs[prop].executable.env && data.jobs[prop].executable.env.length > 0) {
             this.coreService.convertArrayToObject(data.jobs[prop].executable, 'env', true);
           } else {
@@ -16883,10 +16883,12 @@ export class WorkflowComponent {
         this.jobResourceNames = this.coreService.clone(this.extraConfiguration.jobResourceNames);
         flag = true;
       }
-    } else if (type === 'variable' || type == 'allowUndeclared') {
+    } else if (type === 'variable' || type == 'allowUndeclared' || type === 'childvariable') {
+      // JOC-2364: 'childvariable' (sort / drag of List and Map child variables) uses the same conversion as 'variable'
       const variableDeclarations = {parameters: [], allowUndeclared: this.variableDeclarations.allowUndeclared};
       let temp = this.coreService.clone(this.variableDeclarations.parameters);
       variableDeclarations.parameters = temp.filter((value) => {
+        const stored = this.storedVariableValues[value.name] || {};
         delete value.value.invalid;
         if (value.value.display !== true) {
           delete value.value.display;
@@ -16913,18 +16915,16 @@ export class WorkflowComponent {
         } else {
           if (value.value.type !== 'Final') {
             delete value.value.final;
+          } else if (value.value.final !== undefined) {
+            value.value.final = this.coreService.toStoredValue(value.value.final, 'V', stored.final);
           }
-          if (value.value.type === 'String') {
-            this.coreService.addSlashToString(value.value, 'default');
+          if (value.value.type === 'String' && value.value.default !== undefined) {
+            value.value.default = this.coreService.toStoredValue(value.value.default, 'V', stored.default);
           }
         }
         if (value.value.list) {
-          let list = [];
-          value.value.list.forEach((obj) => {
-            this.coreService.addSlashToString(obj, 'name');
-            list.push(obj.name);
-          });
-          value.value.list = list;
+          value.value.list = value.value.list.map((obj, i) =>
+            this.coreService.toStoredValue(obj.name, 'V', stored.list ? stored.list[i] : undefined));
         }
         if (value.value.type == 'Final') {
           delete value.value.type;
@@ -16939,30 +16939,6 @@ export class WorkflowComponent {
         this.orderPreparation = variableDeclarations;
         flag = true;
       }
-    } else if (type === 'childvariable') {
-      const variableDeclarations = {
-        parametersArray: [],
-        parameters: {},
-        allowUndeclared: this.variableDeclarations.allowUndeclared
-      };
-      const temp = this.coreService.clone(this.variableDeclarations.parameters);
-      variableDeclarations.parametersArray = temp.map((value) => {
-        if (value.value.type === 'List') {
-          value.value.listParameters = this.coreService.keyValuePair(value.value.listParameters);
-        }
-        return value;
-      });
-      variableDeclarations.parametersArray.forEach(param => {
-        variableDeclarations.parameters[param.name] = param.value;
-      });
-
-      if (!isEqual(JSON.stringify(this.orderPreparation), JSON.stringify(variableDeclarations.parameters))) {
-        this.orderPreparation = {
-          parameters: variableDeclarations.parameters,
-          allowUndeclared: variableDeclarations.allowUndeclared
-        };
-        flag = true;
-      }
     }
     if (flag) {
       const data = JSON.parse(this.workflow.actual);
@@ -16973,10 +16949,6 @@ export class WorkflowComponent {
   private extendJsonObj(data): any {
     let newObj: any = {};
     newObj = extend(newObj, data);
-
-    if (newObj.instructions) {
-      this.processInstructions(newObj.instructions);
-    }
 
     if (this.orderPreparation) {
       newObj.orderPreparation = this.orderPreparation;
@@ -16997,40 +16969,6 @@ export class WorkflowComponent {
       newObj.documentationName = this.documentationName;
     }
     return newObj;
-  }
-
-  private processInstructions(instructions: any[]): void {
-    instructions.forEach(instruction => {
-      if (instruction.TYPE === 'ForkList' && instruction.workflow && Array.isArray(instruction.workflow.instructions)) {
-        this.processInstructions(instruction.workflow.instructions);
-      } else if (instruction.TYPE === 'Execute.Named' && instruction.defaultArguments) {
-        Object.keys(instruction.defaultArguments).forEach(key => {
-          const value = instruction.defaultArguments[key];
-          if (this.isExpression(value)) {
-            instruction.defaultArguments[key] = this.convertToExpression(value);
-          }
-        });
-      }
-    });
-  }
-
-  private isExpression(value: string): boolean {
-    if (typeof value !== 'string') {
-      return false;
-    }
-    const expressionRegex = /^[\d\s+\-*/().]+$/;
-    return expressionRegex.test(value.replace(/"/g, ''));
-  }
-
-  private convertToExpression(value: any): string {
-    if (typeof value !== 'string') return String(value);
-
-    if (this.isExpression(value)) {
-      let expression = value.replace(/^"(.*)"$/, '$1');
-      return expression.trim();
-    }
-
-    return value;
   }
 
   private clearClipboard(): void {

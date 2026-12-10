@@ -574,7 +574,7 @@
                             </label>
                             <div [ngClass]="{'has-error' : ((subagentClusterIdExpr.dirty || subagentClusterIdExpr.touched) && subagentClusterIdExpr.invalid)}"
                                  class="col-md-8 col-lg-9">
-                          <textarea #subagentClusterIdExpr="ngModel" [(ngModel)]="selectedNode.obj.subagentClusterIdExpr" [attr.placeholder]="'workflow.placeholder.enterSubagentClusterIdExpr' | translate"
+                          <textarea appExpressionHint #subagentClusterIdExpr="ngModel" [(ngModel)]="selectedNode.obj.subagentClusterIdExpr" [attr.placeholder]="'workflow.placeholder.enterSubagentClusterIdExpr' | translate"
                                     class="form-control"
                                     name="subagentClusterIdExpr"
                                     required></textarea>
@@ -1111,7 +1111,7 @@
 >{{ 'workflow.label.subagentClusterIdExpr' | translate }}
                     </label>
                     <div class="col-md-8 col-lg-9">
-                  <textarea [(ngModel)]="selectedNode.obj.subagentClusterIdExpr" [attr.placeholder]="'workflow.placeholder.enterSubagentClusterIdExpr' | translate"
+                  <textarea appExpressionHint [(ngModel)]="selectedNode.obj.subagentClusterIdExpr" [attr.placeholder]="'workflow.placeholder.enterSubagentClusterIdExpr' | translate"
                             class="form-control"
                             name="subagentClusterIdExpr"></textarea>
                     </div>
@@ -1406,7 +1406,7 @@
                                               <ng-container>
                                                 <div [ngClass]="{'has-error' : ((value.dirty || value.touched) && value.invalid)}"
                                                      class="col-md-6 col-lg-6 m-b-sm">
-                                                  <input #value="ngModel" [(ngModel)]="argument.value" [required]="argument.isRequired" autocomplete="off"
+                                                  <input appExpressionHint #value="ngModel" [(ngModel)]="argument.value" [required]="argument.isRequired" autocomplete="off"
                                                          class="form-control" name="_value{{i}}{{k}}{{x}}"
                                                          placeholder="{{'common.placeholder.value' | translate}}"
                                                          style="margin-left: -23px;width: 103%"
@@ -1521,7 +1521,7 @@
                                               <ng-container>
                                                 <div [ngClass]="{'has-error' : ((value.dirty || value.touched) && value.invalid)}"
                                                      class="col-md-6 col-lg-6 m-b-sm">
-                                                  <input #value="ngModel" [(ngModel)]="argument.value" [required]="argument.isRequired" autocomplete="off"
+                                                  <input appExpressionHint #value="ngModel" [(ngModel)]="argument.value" [required]="argument.isRequired" autocomplete="off"
                                                          class="form-control" name="_value{{i}}{{k}}{{x}}"
                                                          placeholder="{{'common.placeholder.value' | translate}}"
                                                          style="margin-left: -23px;width: 103%"
@@ -1620,7 +1620,7 @@
                                 <div [ngClass]="{'has-error' : ((value.dirty || value.touched) && value.invalid)}"
                                      class="col-md-6 col-lg-6 m-b-sm">
                                   @if (variable.value != false && variable.value != true && variable.value != undefined && variable.value != null) {
-                                    <input [(ngModel)]="variable.value" autocomplete="off" class="form-control pos-rel z-index-99" name="bool_value_{{i}}"
+                                    <input appExpressionHint [(ngModel)]="variable.value" autocomplete="off" class="form-control pos-rel z-index-99" name="bool_value_{{i}}"
                                            placeholder="$var"
                                            type="text">
                                   }
@@ -1651,7 +1651,7 @@
                               <ng-container>
                                 <div [ngClass]="{'has-error' : ((value.dirty || value.touched) && value.invalid)}"
                                      class="col-md-6 col-lg-6 m-b-sm">
-                                  <input #value="ngModel" (keydown)="onKeyPress($event, true)"
+                                  <input appExpressionHint #value="ngModel" (keydown)="onKeyPress($event, true)"
                                          [(ngModel)]="variable.value" [readOnly]="isTrash || !permission.joc.inventory.manage" [required]="variable.isRequired" autocomplete="off"
                                          class="form-control" name="value{{i}}" placeholder="{{'common.placeholder.value' | translate}}"
                                          type="text">
@@ -1966,7 +1966,7 @@
                               }
                               @default {
                                 <div class="col-md-4 col-lg-4 m-b-sm p-r-0">
-                                  <input (jsonValueTrigger)="openEditor(variable.value)" #value="ngModel" (input)="onInput(variable.value.default)" (blur)="updateOtherProperties('variable')"
+                                  <input appExpressionHint (jsonValueTrigger)="openEditor(variable.value)" #value="ngModel" (input)="onInput(variable.value.default)" (blur)="updateOtherProperties('variable')"
                                          (keydown)="onKeyPress($event)" [(ngModel)]="variable.value.default" [disabled]="variable.value.type === 'List' || variable.value.type === 'Map'" [facetValidation]="variable.value.facet"
                                          autocomplete="off" class="form-control" name="value{{i}}"
                                          placeholder="{{'common.placeholder.value' | translate}}" type="text">
@@ -1999,7 +1999,7 @@
                           @if (variable.value.type === 'Final') {
                             <div [ngClass]="{'has-error' : ((final.dirty || final.touched) && final.invalid)}"
                                  class="col-md-4 col-lg-4 m-b-sm p-r-0">
-                              <input #final="ngModel" (input)="onInput(variable.value.final)" (blur)="updateOtherProperties('variable')" (keydown)="onKeyPress($event)" [(ngModel)]="variable.value.final" autocomplete="off" class="form-control"
+                              <input appExpressionHint #final="ngModel" (input)="onInput(variable.value.final)" (blur)="updateOtherProperties('variable')" (keydown)="onKeyPress($event)" [(ngModel)]="variable.value.final" autocomplete="off" class="form-control"
                                      name="final{{i}}" placeholder="{{'workflow.placeholder.final' | translate}}"
                                      required type="text">
                               <i (click)="openEditor(variable.value, 'final')" class="pos-abt cursor" nz-icon nzTheme="outline"

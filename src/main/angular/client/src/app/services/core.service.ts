@@ -2685,6 +2685,426 @@ getTimeZoneList(callback?: (timezones: string[]) => void): any {
     }
   }
 
+  /**
+   * JOC-2364: common save function for expression input.
+   * The value is stored as typed if all of it is a valid expression, otherwise it is text and is
+   *   stored in "..." with \ and " escaped, and $ escaped where it does not start a variable.
+   *   Since 2026-12-10 (Andreas) this applies to both kinds: users type text without quotes, also in
+   *   Expression fields. kind 'E' (Expression field: Argument, Job Argument, Environment Variable,
+   *   Job Resource, ...) or 'V' (Variable field: Workflow Variable, Node Argument, ...) only tells
+   *   which field the value comes from.
+   * original: the stored value the field was loaded from (undefined for a new row). If the user did not
+   *   change the field (value is still what toShownValue(original) showed), the original value is stored
+   *   unchanged, so opening and saving an object never changes existing values, also not broken ones.
+   */
+  toStoredValue(value: any, kind: string, original?: any): any {
+    if (original !== undefined && original !== null && value === this.toShownValue(original, kind)) {
+      return original;
+    }
+    if (typeof value !== 'string' || value === '') {
+      return value;
+    }
+    return this.isValidExpression(value) ? value : this.quoteAsText(value);
+  }
+
+  /**
+   * JOC-2364: common load function. It never changes the type of a value and adds no flags.
+   * A quoted text is shown without quotes, but only if saving it again gives the same stored value
+   * (both kinds, see toStoredValue).
+   */
+  toShownValue(value: any, kind: string): any {
+    if (typeof value !== 'string' || value === '') {
+      return value;
+    }
+    const text = value.trim();
+    if (!this.parseExpression(text, true)) {
+      return value;
+    }
+    const inner = text.substring(1, text.length - 1).replace(/\\(.)/g, (m, ch) => {
+      return ch === 'n' ? '\n' : ch === 't' ? '\t' : ch === 'r' ? '\r' : ch;
+    });
+    return this.toStoredValue(inner, kind) === value ? inner : value;
+  }
+
+  private expressionHintCache = new Map<string, string | null>();
+
+  /**
+   * JOC-2364: detects a value that an earlier GUI version stored wrongly and returns the value to put
+   * into the field instead (the one-click fix), or null. Works on the value shown in the field.
+   * 1. An expression stored as text: "..." whose content is itself a valid expression with an operator
+   *    or a function call, e.g. "$script_home ++ '/scripts'" (the old GUI quoted such input).
+   * 2. A text in single quotes that contains $, e.g. '$var and more' (backend repair of Final values):
+   *    single quotes do not interpolate variables.
+   * Nothing is changed automatically: the field shows a warning and the user decides.
+   */
+  expressionHint(value: any): string | null {
+    if (typeof value !== 'string' || value.length < 3) {
+      return null;
+    }
+    if (this.expressionHintCache.has(value)) {
+      return this.expressionHintCache.get(value);
+    }
+    let fix: string | null = null;
+    const text = value.trim();
+    if (/^'[^']*'$/.test(text) && text.includes('$')) {
+      fix = this.toShownValue(this.quoteAsText(text.substring(1, text.length - 1)), 'V');
+    } else if (this.parseExpression(text, true)) {
+      const inner = text.substring(1, text.length - 1).replace(/\\(.)/g, (m, ch) => {
+        return ch === 'n' ? '\n' : ch === 't' ? '\t' : ch === 'r' ? '\r' : ch;
+      }).trim();
+      if (!/^-?\d+(\.\d+)?$/.test(inner) && /\+\+|[+\-*\/<>(]|==|!=|&&|\|\|/.test(inner) && this.isValidExpression(inner)) {
+        fix = inner;
+      }
+    }
+    if (this.expressionHintCache.size > 500) {
+      this.expressionHintCache.clear();
+    }
+    this.expressionHintCache.set(value, fix);
+    return fix;
+  }
+
+  /**
+   * JOC-2364: prepares a loaded row ({name, value}) of an expression field for editing.
+   * The stored value is kept in row.storedValue (keyValuePair does not write it into the JSON).
+   */
+  loadExpressionRow(row: any, kind: string, prop = 'value'): void {
+    if (row) {
+      row.storedValue = row[prop];
+      row[prop] = this.toShownValue(row[prop], kind);
+    }
+  }
+
+  /** JOC-2364: converts an edited row of an expression field for storing (see toStoredValue). */
+  storeExpressionRow(row: any, kind: string, prop = 'value'): void {
+    if (row) {
+      row[prop] = this.toStoredValue(row[prop], kind, row.storedValue);
+      delete row.storedValue;
+    }
+  }
+
+  /** JOC-2364: true if all of the text is a valid expression (see parseExpression). */
+  isValidExpression(text: string): boolean {
+    if (typeof text !== 'string' || text.trim() === '') {
+      return false;
+    }
+    if (/^JobResource:[^:\s]+:[^:\s]+$/.test(text)) {
+      return true;
+    }
+    return this.parseExpression(text, false);
+  }
+
+  private quoteAsText(text: string): string {
+    const esc = text.replace(/\\/g, '\\\\').replace(/"/g, '\\"');
+    const keepVariables = '"' + esc.replace(/\$(?![A-Za-z_{`(])/g, '\\$') + '"';
+    // a $ that looks like a variable but is not valid ($( without ")", ${ without "}"): escape all $
+    return this.isValidExpression(keepVariables) ? keepVariables : '"' + esc.replace(/\$/g, '\\$') + '"';
+  }
+
+  /**
+   * JOC-2364: checks the expression syntax of the JS7 expression language
+   * (kb.sos-berlin.com "JS7 - Expressions for Variables" and the operators of the If instruction editor):
+   * 'text', "text with $var, ${var}, $`var`, $(expr) and \\ \" \$ \n \t \r", numbers without leading zero,
+   * true, false, [list], $var, ${var}, ${`a.b`}, $`var`, the functions below with positional or named arguments
+   * (a named argument may be an unquoted name: job=my_job, timezone=workflow.timezone),
+   * the suffix .toNumber and .toString (not after a number literal: the JOC validator rejects 123.toString),
+   * operators ++ + - * / == != < <= > >= in matches startsWith endsWith contains && || ! and unary -.
+   * Not valid: orElse (rejected by the JOC validator), unknown functions.
+   * onlyString: the text must be exactly one double-quoted string.
+   */
+  private parseExpression(text: string, onlyString: boolean): boolean {
+    const functions = ['now', 'scheduledOrEmpty', 'env', 'replaceAll', 'jobResourceVariable', 'toFile', 'variable',
+      'toNumber', 'toBoolean'];
+    const methods = ['toNumber', 'toString'];
+    let i = 0;
+
+    function fail(): never {
+      throw new Error('invalid expression at position ' + i);
+    }
+
+    function ws(): void {
+      while (i < text.length && /\s/.test(text[i])) {
+        i++;
+      }
+    }
+
+    function identAt(p: number): string {
+      const m = text.slice(p).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+      return m ? m[0] : '';
+    }
+
+    function backtickName(): void {
+      const e = text.indexOf('`', i + 1);
+      if (e < 0 || e === i + 1) {
+        fail();
+      }
+      i = e + 1;
+    }
+
+    function variable(): void {
+      i++;
+      if (text[i] === '{') {
+        i++;
+        if (text[i] === '`') {
+          backtickName();
+        } else {
+          const id = identAt(i);
+          if (!id) {
+            fail();
+          }
+          i += id.length;
+        }
+        if (text[i] !== '}') {
+          fail();
+        }
+        i++;
+      } else if (text[i] === '`') {
+        backtickName();
+      } else {
+        const id = identAt(i);
+        if (!id) {
+          fail();
+        }
+        i += id.length;
+      }
+    }
+
+    function doubleQuoted(): void {
+      i++;
+      while (i < text.length && text[i] !== '"') {
+        if (text[i] === '\\') {
+          if (!'\\"$ntr'.includes(text[i + 1] || 'x')) {
+            fail();
+          }
+          i += 2;
+        } else if (text[i] === '$') {
+          if (text[i + 1] === '(') {
+            i += 2;
+            expr();
+            ws();
+            if (text[i] !== ')') {
+              fail();
+            }
+            i++;
+          } else {
+            variable();
+          }
+        } else {
+          i++;
+        }
+      }
+      if (text[i] !== '"') {
+        fail();
+      }
+      i++;
+    }
+
+    function functionCall(): void {
+      ws();
+      if (text[i] !== '(') {
+        fail();
+      }
+      i++;
+      ws();
+      if (text[i] !== ')') {
+        for (; ;) {
+          ws();
+          const name = identAt(i);
+          if (name) { // named argument: format='yyyy'
+            let j = i + name.length;
+            while (/\s/.test(text[j] || '')) {
+              j++;
+            }
+            if (text[j] === '=' && text[j + 1] !== '=') {
+              i = j + 1;
+              ws();
+              const m = text.slice(i).match(/^[A-Za-z_][A-Za-z0-9_.]*/);
+              if (m && !functions.includes(m[0]) && m[0] !== 'true' && m[0] !== 'false' && /^\s*[,)]/.test(text.slice(i + m[0].length))) {
+                i += m[0].length; // unquoted name
+                ws();
+                if (text[i] === ',') {
+                  i++;
+                  continue;
+                }
+                break;
+              }
+            }
+          }
+          expr();
+          ws();
+          if (text[i] === ',') {
+            i++;
+            continue;
+          }
+          break;
+        }
+      }
+      if (text[i] !== ')') {
+        fail();
+      }
+      i++;
+    }
+
+    function primary(): string {
+      ws();
+      const c = text[i];
+      if (c === undefined) {
+        fail();
+      }
+      if (c === '\'') {
+        const e = text.indexOf('\'', i + 1);
+        if (e < 0) {
+          fail();
+        }
+        i = e + 1;
+        return 'string';
+      }
+      if (c === '"') {
+        doubleQuoted();
+        return 'string';
+      }
+      if (c === '$') {
+        if (text[i + 1] === '(') {
+          fail();
+        }
+        variable();
+        return 'variable';
+      }
+      if (c === '[') {
+        i++;
+        ws();
+        if (text[i] !== ']') {
+          for (; ;) {
+            expr();
+            ws();
+            if (text[i] === ',') {
+              i++;
+              continue;
+            }
+            break;
+          }
+        }
+        if (text[i] !== ']') {
+          fail();
+        }
+        i++;
+        return 'list';
+      }
+      if (c === '(') {
+        i++;
+        expr();
+        ws();
+        if (text[i] !== ')') {
+          fail();
+        }
+        i++;
+        return 'group';
+      }
+      if (/\d/.test(c)) {
+        const num = text.slice(i).match(/^\d+(\.\d+)?/)[0];
+        if (/^0\d/.test(num)) { // leading zero: 05331, 2024-01-01
+          fail();
+        }
+        i += num.length;
+        if (/[A-Za-z0-9_.]/.test(text[i] || '')) { // 123.toString, 12ab
+          fail();
+        }
+        return 'number';
+      }
+      const id = identAt(i);
+      if (!id) {
+        fail();
+      }
+      if (id === 'true' || id === 'false') {
+        i += id.length;
+        return 'boolean';
+      }
+      if (functions.includes(id)) {
+        i += id.length;
+        functionCall();
+        return 'function';
+      }
+      return fail();
+    }
+
+    function postfix(): void {
+      const kind = primary();
+      while (text[i] === '.') {
+        if (kind === 'number') {
+          fail();
+        }
+        const m = identAt(i + 1);
+        if (!methods.includes(m)) {
+          fail();
+        }
+        i += 1 + m.length;
+      }
+    }
+
+    function unary(): void {
+      ws();
+      if (text[i] === '-' || (text[i] === '!' && text[i + 1] !== '=')) {
+        i++;
+        unary();
+      } else {
+        postfix();
+      }
+    }
+
+    function binary(next: () => void, ops: string[]): void {
+      next();
+      for (; ;) {
+        ws();
+        const op = ops.find(o => text.startsWith(o, i) && !(o === '+' && text.startsWith('++', i))
+          && !(/^[a-z]/.test(o) && /[A-Za-z0-9_]/.test(text[i + o.length] || '')));
+        if (!op) {
+          return;
+        }
+        i += op.length;
+        next();
+      }
+    }
+
+    function mul(): void {
+      binary(unary, ['*', '/']);
+    }
+
+    function add(): void {
+      binary(mul, ['+', '-']);
+    }
+
+    function concat(): void {
+      binary(add, ['++']);
+    }
+
+    function compare(): void {
+      binary(concat, ['==', '!=', '<=', '>=', '<', '>', 'in', 'matches', 'startsWith', 'endsWith', 'contains']);
+    }
+
+    function and(): void {
+      binary(compare, ['&&']);
+    }
+
+    function expr(): void {
+      binary(and, ['||']);
+    }
+
+    try {
+      if (onlyString) {
+        ws();
+        if (text[i] !== '"') {
+          return false;
+        }
+        doubleQuoted();
+      } else {
+        expr();
+      }
+      ws();
+      return i === text.length;
+    } catch (e) {
+      return false;
+    }
+  }
+
   updateReplaceText(): void {
     setTimeout(() => {
       const dom = $('.CodeEditor-dialog .CodeEditor-search-label');
