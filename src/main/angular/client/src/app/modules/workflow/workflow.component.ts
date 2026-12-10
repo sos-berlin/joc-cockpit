@@ -175,7 +175,7 @@ ngOnInit(): void {
     }
     this.coreService.post('tree', {
       controllerId: this.schedulerIds.selected,
-      forInventory: true,
+      forInventory: false,
       types: [this.permission.joc.inventory.view ? 'FOLDER' : 'WORKFLOW']
     }).subscribe({
       next: (res) => {

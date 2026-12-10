@@ -187,7 +187,7 @@ export class FileTransferSearchComponent {
   getFolderTree(): void {
     this.coreService.post('tree', {
       controllerId: this.schedulerIds.selected,
-      forInventory: true,
+      forInventory: false,
       types: ['WORKFLOW']
     }).subscribe((res) => {
       this.workflowTree = this.coreService.prepareTree(res, false);

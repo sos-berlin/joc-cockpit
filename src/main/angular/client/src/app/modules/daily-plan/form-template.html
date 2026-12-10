@@ -104,7 +104,7 @@
       <div class="col-sm-6">
         <app-multi-select [addFolderPossible]="true" [attribute]="'workflowPaths'" [folders]="filter" [list]="filter"
                           [nodes]="workflowTree" [pathAttribute]="'workflowFolders'"
-                          [type]="'WORKFLOW'"></app-multi-select>
+                          [type]="'WORKFLOW'" [forInventory]="false" [controllerId]="schedulerIds.selected"></app-multi-select>
       </div>
     </div>
     @if (filter.workflowFolders.length > 0) {
@@ -126,7 +126,7 @@
       <div class="col-sm-6">
         <app-multi-select [addFolderPossible]="true" [attribute]="'schedules'" [folders]="filter" [list]="filter"
                           [nodes]="scheduleTree" [pathAttribute]="'scheduleFolders'"
-                          [type]="'SCHEDULE'"></app-multi-select>
+                          [type]="'SCHEDULE'" [forInventory]="false" [controllerId]="schedulerIds.selected"></app-multi-select>
       </div>
     </div>
     @if (filter.scheduleFolders.length > 0) {
