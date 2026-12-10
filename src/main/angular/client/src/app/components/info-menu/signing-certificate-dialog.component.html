@@ -1,0 +1,66 @@
+<div class="modal-body p-a-md">
+  <div class="row">
+    <div class="col-sm-12">
+      <h3 class="m-t-0 m-b-md">
+        <i [ngClass]="modalData.expired ? 'text-danger' : 'text-warning'" class="fa fa-exclamation-triangle m-r-sm"></i>
+        @if (modalData.expired) {
+          {{'profile.keyManagement.label.signingCertificateExpired' | translate}}
+        } @else {
+          {{'profile.keyManagement.label.signingCertificateExpiring' | translate}}
+        }
+      </h3>
+      <p class="m-b-md">
+        @if (modalData.expired) {
+          {{'profile.keyManagement.message.signingCertificateExpired' | translate: {date: modalData.notAfter} }}
+        } @else {
+          {{'profile.keyManagement.message.signingCertificateExpiring' | translate: {date: modalData.notAfter, days: modalData.remainingDays} }}
+        }
+      </p>
+      <div class="b-a r-sm p-a-sm">
+        @if (modalData.subject) {
+          <div class="row m-b-xs">
+            <div class="col-sm-3 _500">{{'profile.keyManagement.label.subject' | translate}}:</div>
+            <div class="col-sm-9" style="word-break: break-all">{{modalData.subject}}</div>
+          </div>
+        }
+        @if (modalData.issuer) {
+          <div class="row m-b-xs">
+            <div class="col-sm-3 _500">{{'profile.keyManagement.label.issuer' | translate}}:</div>
+            <div class="col-sm-9" style="word-break: break-all">{{modalData.issuer}}</div>
+          </div>
+        }
+        @if (modalData.notBefore) {
+          <div class="row m-b-xs">
+            <div class="col-sm-3 _500">{{'profile.keyManagement.label.notBefore' | translate}}:</div>
+            <div class="col-sm-9">{{modalData.notBefore}}</div>
+          </div>
+        }
+        <div class="row m-b-xs">
+          <div class="col-sm-3 _500">{{'profile.keyManagement.label.notAfter' | translate}}:</div>
+          <div [ngClass]="{'text-danger': modalData.expired}" class="col-sm-9">{{modalData.notAfter}}</div>
+        </div>
+        @if (modalData.fingerprintSHA256) {
+          <div class="row m-b-xs">
+            <div class="col-sm-3 _500">{{'profile.keyManagement.label.fingerprintSHA256' | translate}}:</div>
+            <div class="col-sm-9" style="word-break: break-all; font-family: monospace;">{{modalData.fingerprintSHA256}}</div>
+          </div>
+        }
+        @if (modalData.fingerprintSHA1) {
+          <div class="row">
+            <div class="col-sm-3 _500">{{'profile.keyManagement.label.fingerprintSHA1' | translate}}:</div>
+            <div class="col-sm-9" style="word-break: break-all; font-family: monospace;">{{modalData.fingerprintSHA1}}</div>
+          </div>
+        }
+      </div>
+      <p class="m-t-md m-b-0 text-muted">{{'profile.keyManagement.message.renewSigningCertificate' | translate}}</p>
+      <div class="m-t-md">
+        <button (click)="onSubmit('GOTIT')" class="btn btn-grey btn-sm m-r-12" type="button">
+          {{ 'info.button.gotIt' | translate }}
+        </button>
+        <button (click)="onSubmit('REMINDMELATER')" class="btn btn-grey btn-sm" type="button">
+          {{ 'info.button.remindMeLater' | translate }}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

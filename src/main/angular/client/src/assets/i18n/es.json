@@ -4593,7 +4593,7 @@
       "view_history_orders_duration": "Duración en segundos durante la cual se muestra la vista *HISTORY -> Orders*.\n\nEl valor 0 excluye la vista del modo kiosco.\n\nUn valor >10 permite mostrar la vista en el modo kiosco."
     },
     "certificates": {
-      "group": "Certificate Expiration Alert",
+      "group.certificateExpiration": "Certificate Expiration Alert",
       "label.ssl_certificate_expiration": "SSL Certificate Expiration",
       "label.signing_certificate_expiration": "Signing Certificate Expiration",
       "ssl_certificate_expiration": "ssl_certificate_expiration",

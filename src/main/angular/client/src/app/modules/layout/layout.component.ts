@@ -12,7 +12,11 @@ import {DataService} from '../../services/data.service';
 import {PopupService} from "../../services/popup.service";
 import {AuthService, OIDCAuthService} from '../../components/guard';
 import {HeaderComponent} from '../../components/header/header.component';
-import {BreakingChangesComponent, StepGuideComponent} from '../../components/info-menu/info-menu.component';
+import {
+  BreakingChangesComponent,
+  SigningCertificateExpirationComponent,
+  StepGuideComponent
+} from '../../components/info-menu/info-menu.component';
 import {
   BreakingChange,
   BREAKING_CHANGES_URL,
@@ -23,6 +27,13 @@ import {
   isBreakingChangeForUpgrade,
   parseBreakingChanges
 } from '../../components/info-menu/breaking-changes';
+import {
+  getRemainingDays,
+  getSigningCertificateExpiration,
+  getSigningCertificateId,
+  getSigningCertificateRemindMeAfterKey,
+  isSigningCertificateOwner
+} from '../../components/info-menu/signing-certificate';
 import {ChangePasswordComponent} from "../../components/change-password/change-password.component";
 
 declare const $: any;
@@ -56,6 +67,7 @@ export class LayoutComponent {
   isProfileLoaded = false;
   isPropertiesLoaded = false;
   isPopupOpen = false;
+  isSigningCertificateChecked = false;
   isChangePasswordPopupOpen = false;
   isGlobalSettingCall = false;
   count = 0;
@@ -1049,6 +1061,7 @@ export class LayoutComponent {
       const date = localStorage.getItem('$SOS$REMINDMEAFTER');
       if (date) {
         if (parseInt(date, 10) > new Date().getTime()) {
+          this.checkSigningCertificateExpiration();
           return;
         }
       }
@@ -1070,6 +1083,7 @@ export class LayoutComponent {
             this.storeGlobalConfig();
           }
         }
+        this.checkSigningCertificateExpiration();
       });
     }
   }
@@ -1082,6 +1096,7 @@ export class LayoutComponent {
     const date = localStorage.getItem('$SOS$BREAKINGCHANGESREMINDMEAFTER');
     if (date) {
       if (parseInt(date, 10) > new Date().getTime()) {
+        this.checkSigningCertificateExpiration();
         return;
       }
     }
@@ -1092,6 +1107,7 @@ export class LayoutComponent {
       next: ([versionData, breakingChangesData]) => {
         const release = getRelease(versionData?.version);
         if (!release) {
+          this.checkSigningCertificateExpiration();
           return;
         }
         getBreakingChangesGotIt(this.coreService, (acknowledgedRelease: string) => {
@@ -1101,9 +1117,12 @@ export class LayoutComponent {
             && change.permissions.some(path => hasBreakingChangePermission(permission, path)));
           if (changes.length > 0) {
             this.showBreakingChanges(release, changes);
+          } else {
+            this.checkSigningCertificateExpiration();
           }
         });
       }, error: () => {
+        this.checkSigningCertificateExpiration();
       }
     });
   }
@@ -1130,7 +1149,91 @@ export class LayoutComponent {
           this.storeBreakingChangesGotIt(release);
         }
       }
+      this.checkSigningCertificateExpiration();
     });
+  }
+
+  private checkSigningCertificateExpiration(): void {
+    if (this.isSigningCertificateChecked) {
+      return;
+    }
+    this.isSigningCertificateChecked = true;
+    const account = this.authService.currentUserData;
+    const permission = this.permission || JSON.parse(this.authService.permission || '{}');
+    if (!isSigningCertificateOwner(sessionStorage['securityLevel'], account, sessionStorage['defaultProfile'], permission)) {
+      return;
+    }
+    const date = localStorage.getItem(getSigningCertificateRemindMeAfterKey(account));
+    if (date) {
+      if (parseInt(date, 10) > new Date().getTime()) {
+        return;
+      }
+    }
+    this.coreService.post('profile/key', {}).subscribe({
+      next: (key: any) => {
+        if (!key || !key.validUntil) {
+          return;
+        }
+        const certificateId = getSigningCertificateId(key);
+        const preferences = sessionStorage['preferences'] ? JSON.parse(sessionStorage['preferences']) : this.preferences;
+        if (preferences.signingCertificateGotIt === certificateId) {
+          return;
+        }
+        const remainingDays = getRemainingDays(key.validUntil);
+        if (isNaN(remainingDays)) {
+          return;
+        }
+        if (remainingDays <= getSigningCertificateExpiration(sessionStorage['signingCertificateExpiration'])) {
+          this.showSigningCertificateExpiration(key, remainingDays, certificateId);
+        }
+      }, error: () => {
+      }
+    });
+  }
+
+  private showSigningCertificateExpiration(key: any, remainingDays: number, certificateId: string): void {
+    const remindMeAfterKey = getSigningCertificateRemindMeAfterKey(this.authService.currentUserData);
+    this.modal.create({
+      nzTitle: undefined,
+      nzContent: SigningCertificateExpirationComponent,
+      nzClassName: 'w-760',
+      nzData: {
+        expired: remainingDays < 0,
+        remainingDays,
+        subject: key.subject || key.keyID,
+        issuer: key.issuer,
+        notBefore: key.notBefore ? this.coreService.stringToDate(this.preferences, key.notBefore) : '',
+        notAfter: this.coreService.stringToDate(this.preferences, key.validUntil),
+        fingerprintSHA256: key.fingerprintSHA256,
+        fingerprintSHA1: key.fingerprintSHA1
+      },
+      nzFooter: null,
+      nzAutofocus: null,
+      nzClosable: false,
+      nzMaskClosable: false
+    }).afterClose.subscribe(result => {
+      if (result === 'REMINDMELATER') {
+        localStorage.setItem(remindMeAfterKey, LayoutComponent.getRemindMeAfter());
+      } else {
+        localStorage.removeItem(remindMeAfterKey);
+        if (result === 'GOTIT') {
+          this.storeSigningCertificateGotIt(certificateId);
+        }
+      }
+    });
+  }
+
+  private storeSigningCertificateGotIt(certificateId: string): void {
+    const preferences = sessionStorage['preferences'] ? JSON.parse(sessionStorage['preferences']) : this.preferences;
+    preferences.signingCertificateGotIt = certificateId;
+    this.preferences.signingCertificateGotIt = certificateId;
+    const configObj = {
+      controllerId: this.schedulerIds.selected,
+      accountName: this.authService.currentUserData,
+      profileItem: JSON.stringify(preferences)
+    };
+    sessionStorage['preferences'] = configObj.profileItem;
+    this.coreService.post('profile/prefs/store', configObj).subscribe();
   }
 
   private storeBreakingChangesGotIt(release: string): void {

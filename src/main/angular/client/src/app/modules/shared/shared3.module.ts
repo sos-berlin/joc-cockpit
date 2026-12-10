@@ -11,6 +11,7 @@ import {
   AboutModalComponent,
   BreakingChangesComponent,
   InfoMenuComponent,
+  SigningCertificateExpirationComponent,
   StepGuideComponent
 } from '../../components/info-menu/info-menu.component';
 import {RichTooltipDirective} from '../../directives/rich-tooltip.directive';
@@ -32,6 +33,7 @@ const EXPORTS = [InfoMenuComponent];
     AboutModalComponent,
     StepGuideComponent,
     BreakingChangesComponent,
+    SigningCertificateExpirationComponent,
     RichTooltipDirective,
     RichTooltipContentComponent,
     GlossaryHostDirective,

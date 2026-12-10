@@ -4593,7 +4593,7 @@
       "view_history_orders_duration": "Длительность отображения раздела *ИСТОРИЯ -> Задания* в режиме киоска в секундах.\n\nЗначение 0 исключает раздел из режима киоска.\n\nПри значении >10 раздел отображается в режиме киоска."
     },
     "certificates": {
-      "group": "Certificate Expiration Alert",
+      "group.certificateExpiration": "Certificate Expiration Alert",
       "label.ssl_certificate_expiration": "SSL Certificate Expiration",
       "label.signing_certificate_expiration": "Signing Certificate Expiration",
       "ssl_certificate_expiration": "ssl_certificate_expiration",

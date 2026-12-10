@@ -113,6 +113,11 @@ const SETTING_GROUPS: { [section: string]: { [groupKey: string]: SettingEntry[] 
       ['view_monitor_system_notification_duration', 'advanced'],
       ['view_history_tasks_duration', 'advanced'], ['view_history_orders_duration', 'advanced']
     ]
+  },
+  certificates: {
+    certificateExpiration: [
+      ['signing_certificate_expiration', 'advanced']
+    ]
   }
 };
 

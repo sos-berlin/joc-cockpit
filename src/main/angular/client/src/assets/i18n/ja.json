@@ -4593,7 +4593,7 @@
       "view_history_orders_duration": "履歴->オーダー画面が表示される時間を秒単位で指定します。値0はビューをキオスクモードから除外します。値>10はキオスクモードでビューを表示します。"
     },
     "certificates": {
-      "group": "Certificate Expiration Alert",
+      "group.certificateExpiration": "Certificate Expiration Alert",
       "label.ssl_certificate_expiration": "SSL Certificate Expiration",
       "label.signing_certificate_expiration": "Signing Certificate Expiration",
       "ssl_certificate_expiration": "ssl_certificate_expiration",
