@@ -4593,7 +4593,7 @@
       "view_history_orders_duration": "The duration in seconds for which the *HISTORY -> Orders* view will be displayed.\n\nA value 0 excludes the view from kiosk mode.\n\nA value >10 displays the view in kiosk mode."
     },
     "certificates": {
-      "group": "Certificate Expiration Alert",
+      "group.certificateExpiration": "Certificate Expiration Alert",
       "label.ssl_certificate_expiration": "Time remaining before SSL Certificate Expiration",
       "label.signing_certificate_expiration": "Time remaining before Signing Certificate Expiration",
       "ssl_certificate_expiration": "ssl_certificate_expiration",

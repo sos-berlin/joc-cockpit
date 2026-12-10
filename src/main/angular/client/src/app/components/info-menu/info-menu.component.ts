@@ -255,6 +255,22 @@ export class BreakingChangesComponent {
 
 @Component({
   standalone: false,
+  selector: 'app-signing-certificate-expiration',
+  templateUrl: './signing-certificate-dialog.component.html'
+})
+export class SigningCertificateExpirationComponent {
+  readonly modalData: any = inject(NZ_MODAL_DATA);
+
+  constructor(public modalService: NzModalRef) {
+  }
+
+  onSubmit(type: any): void {
+    this.modalService.close(type);
+  }
+}
+
+@Component({
+  standalone: false,
   selector: 'app-info-menu',
   templateUrl: './info-menu.component.html'
 })

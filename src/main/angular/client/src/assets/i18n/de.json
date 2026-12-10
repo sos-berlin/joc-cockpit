@@ -4593,7 +4593,7 @@
       "view_history_orders_duration": "Die Dauer in Sekunden, für die die  Ansicht *HISTORIE -> Aufträge* angezeigt wird.\n\nDer Wert 0 schließt die Ansicht im Kiosk-Modus aus.\n\nBei einem Wert >10 wird die Ansicht im Kiosk-Modus angezeigt."
     },
     "certificates": {
-      "group": "Warnung für Ablauf des Zertifkats",
+      "group.certificateExpiration": "Warnung für Ablauf des Zertifkats",
       "label.ssl_certificate_expiration": "Frist bis zum Ablauf von SSL Zertifikaten",
       "label.signing_certificate_expiration": "Frist bis zum Ablauf von Signierzertifikaten",
       "ssl_certificate_expiration": "ssl_certificate_expiration",

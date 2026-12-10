@@ -4321,6 +4321,11 @@ private checkParentNode(lastPos, data, item, nodes): any {
     sessionStorage['numOfTagsDisplayedAsOrderId'] = result.numOfTagsDisplayedAsOrderId;
     sessionStorage['numOfWorkflowTagsDisplayed'] = result.numOfWorkflowTagsDisplayed;
     sessionStorage['enableLinkChecker'] = result.enableLinkChecker;
+    if (result.certificates?.signingCertificateExpiration !== undefined && result.certificates?.signingCertificateExpiration !== null) {
+      sessionStorage['signingCertificateExpiration'] = result.certificates.signingCertificateExpiration;
+    } else {
+      sessionStorage.removeItem('signingCertificateExpiration');
+    }
     if(!isKiosk){
       sessionStorage['kioskRole'] = result.kioskRole;
     }

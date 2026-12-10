@@ -51,6 +51,14 @@
         <div class="col-sm-9">{{data.keyID}}</div>
       </div>
     }
+    @if (!paste && data.issuer) {
+      <div class="form-group row">
+        <div class="col-sm-3">
+          <span [appRichTooltip]="'profile.keyManagement.tooltip.issuer' | translate">{{ 'profile.keyManagement.label.issuer' | translate }}</span>:
+        </div>
+        <div class="col-sm-9" style="word-break: break-all">{{data.issuer}}</div>
+      </div>
+    }
     @if (((securityLevel === 'HIGH' && type == 'ca') || securityLevel !== 'HIGH') && ((!paste && data.privateKey) || paste) && type !== 'certificate') {
       <div class="form-group row">
         <label class="col-sm-12 form-control-label">
@@ -115,6 +123,14 @@
         </div>
       </div>
     }
+    @if (!paste && data.notBefore) {
+      <div class="row">
+        <div class="col-sm-12">
+          <label><span [appRichTooltip]="'profile.keyManagement.tooltip.notBefore' | translate">{{ 'profile.keyManagement.label.notBefore' | translate }}</span></label>:
+          <span class="text-muted p-l-sm">{{data.notBefore | stringToDate}}</span>
+        </div>
+      </div>
+    }
     @if (!paste && data.validUntil) {
       <div class="row">
         <div class="col-sm-12">
@@ -126,6 +142,22 @@
           }:
           <span [ngClass]="{ 'text-danger': data.isKeyExpired}"
                 class="text-muted p-l-sm">{{data.validUntil | stringToDate}}</span>
+        </div>
+      </div>
+    }
+    @if (!paste && data.fingerprintSHA256) {
+      <div class="row">
+        <div class="col-sm-12">
+          <label><span [appRichTooltip]="'profile.keyManagement.tooltip.fingerprint' | translate">{{ 'profile.keyManagement.label.fingerprintSHA256' | translate }}</span></label>:
+          <span class="text-muted p-l-sm" style="word-break: break-all; font-family: monospace;">{{data.fingerprintSHA256}}</span>
+        </div>
+      </div>
+    }
+    @if (!paste && data.fingerprintSHA1) {
+      <div class="row">
+        <div class="col-sm-12">
+          <label><span [appRichTooltip]="'profile.keyManagement.tooltip.fingerprint' | translate">{{ 'profile.keyManagement.label.fingerprintSHA1' | translate }}</span></label>:
+          <span class="text-muted p-l-sm" style="word-break: break-all; font-family: monospace;">{{data.fingerprintSHA1}}</span>
         </div>
       </div>
     }
