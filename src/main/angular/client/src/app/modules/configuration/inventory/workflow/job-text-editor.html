@@ -241,7 +241,7 @@
                 }
               </label>
               <div [ngClass]="{'col-md-8 col-lg-9': !isModal}" class="col-md-6 col-lg-8">
-                <textarea [(ngModel)]="selectedNode.job.subagentClusterIdExpr" (ngModelChange)="toggleCheckbox('subagentClusterIdExpr', $event)" [attr.placeholder]="'workflow.placeholder.enterSubagentClusterIdExpr' | translate"
+                <textarea appExpressionHint [(ngModel)]="selectedNode.job.subagentClusterIdExpr" (ngModelChange)="toggleCheckbox('subagentClusterIdExpr', $event)" [attr.placeholder]="'workflow.placeholder.enterSubagentClusterIdExpr' | translate"
                           class="form-control"
                           name="subagentClusterIdExpr"></textarea>
               </div>
@@ -566,7 +566,7 @@
                                 <div class="col-md-6 col-lg-6 m-b-sm"
                                      [ngClass]="{'has-error' : ((dVal.dirty || dVal.touched) && dVal.invalid)}">
                                   <label class="w-full">
-                                    <input #dVal="ngModel" (jsonValueTrigger)="openEditor(argument)" (keydown)="onKeyPress($event, 'default')"
+                                    <input appExpressionHint #dVal="ngModel" (jsonValueTrigger)="openEditor(argument)" (keydown)="onKeyPress($event, 'default')"
                                            [(ngModel)]="argument.value" [disabled]="selectedNode.job.jobTemplate && selectedNode.job.jobTemplate.name"
                                            [required]="argument.name && argument.name.length > 0" autocomplete="off" class="form-control"
                                            name="value{{i}}"
@@ -698,7 +698,7 @@
                                               [nzPrefix]="['$']"
                                               [nzSuggestions]="mentionValueList" [nzValueWith]="valueWith">
                                     <label class="w-full">
-                                      <input (jsonValueTrigger)="openEditor(env)" [(ngModel)]="env.value" [disabled]="selectedNode.job.jobTemplate && selectedNode.job.jobTemplate.name" [required]="env.name && env.name.length > 0"
+                                      <input appExpressionHint (jsonValueTrigger)="openEditor(env)" [(ngModel)]="env.value" [disabled]="selectedNode.job.jobTemplate && selectedNode.job.jobTemplate.name" [required]="env.name && env.name.length > 0"
                                              autocomplete="off" class="form-control"
                                              name="value{{i}}" nz-input
                                              (ngModelChange)="checkValue(env)"
@@ -831,7 +831,7 @@
                                 </div>
                                 <div class="col-md-5 col-lg-5 m-b-sm" [ngClass]="{'has-error' : ((eVal.dirty || eVal.touched) && eVal.invalid)}">
                                   <label class="w-full">
-                                    <input (jsonValueTrigger)="openEditor(argu)" #eVal="ngModel" (keydown)="onKeyPress($event, 'argument')" [(ngModel)]="argu.value" [required]="(argu.name && argu.name.length > 0 && !(selectedNode.job.jobTemplate && selectedNode.job.jobTemplate.name)) || argu.isRequired"
+                                    <input appExpressionHint (jsonValueTrigger)="openEditor(argu)" #eVal="ngModel" (keydown)="onKeyPress($event, 'argument')" [(ngModel)]="argu.value" [required]="(argu.name && argu.name.length > 0 && !(selectedNode.job.jobTemplate && selectedNode.job.jobTemplate.name)) || argu.isRequired"
                                            class="form-control" name="value{{i}}"
                                            placeholder="{{'common.placeholder.value' | translate}} {{i+1}}"
                                            type="text"/>
@@ -966,7 +966,7 @@
                                 <div class="col-md-5 col-lg-5 m-b-sm"
                                      [ngClass]="{'has-error' : ((jVal.dirty || jVal.touched) && jVal.invalid)}">
                                   <label class="w-full">
-                                    <input #jVal="ngModel" (jsonValueTrigger)="openEditor(argument)" (blur)="checkString(argument, 'value')" (keydown)="onKeyPress($event, 'jobArgument')"
+                                    <input appExpressionHint #jVal="ngModel" (jsonValueTrigger)="openEditor(argument)" (blur)="checkString(argument, 'value')" (keydown)="onKeyPress($event, 'jobArgument')"
                                            [(ngModel)]="argument.value" [required]="argument.name && argument.name.length > 0" autocomplete="off"
                                            class="form-control"
                                            name="value{{i}}"
@@ -1460,7 +1460,7 @@
                                         [nzSuggestions]="variableList"
                                         [nzValueWith]="valueWith">
                               <label class="w-full">
-                                <input #mentionInput
+                                <input appExpressionHint #mentionInput
                                        (keydown)="onKeyPress($event, 'node')"
                                        [(ngModel)]="argument.value"
                                        [required]="argument.name && argument.name.length > 0"
@@ -1479,7 +1479,7 @@
                           </div>
                         } @else {
                           <label class="w-full">
-                            <input (jsonValueTrigger)="openEditor(argument)" #regularInput
+                            <input appExpressionHint (jsonValueTrigger)="openEditor(argument)" #regularInput
                                    (keydown)="onKeyPress($event, 'node')"
                                    [(ngModel)]="argument.value"
                                    [required]="argument.name && argument.name.length > 0"

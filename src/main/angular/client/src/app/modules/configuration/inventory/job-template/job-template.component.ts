@@ -632,8 +632,7 @@ export class JobTemplateComponent {
       if (!isArray(this.job.configuration.executable.jobArguments)) {
         this.job.configuration.executable.jobArguments = this.coreService.convertObjectToArray(this.job.configuration.executable, 'jobArguments');
         this.job.configuration.executable.jobArguments = this.job.configuration.executable.jobArguments.filter((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
-          delete argu.default1;
+          this.coreService.loadExpressionRow(argu, 'E');
           return argu.name && (argu.value || argu.value == false || argu.value == 0)
         });
       }
@@ -645,8 +644,7 @@ export class JobTemplateComponent {
       if (!isArray(this.job.configuration.executable.env)) {
         this.job.configuration.executable.env = this.coreService.convertObjectToArray(this.job.configuration.executable, 'env');
         this.job.configuration.executable.env = this.job.configuration.executable.env.filter((env) => {
-          this.coreService.removeSlashToString(env, 'value');
-          delete env.default1;
+          this.coreService.loadExpressionRow(env, 'E');
           return env.name && (env.value || env.value == false || env.value == 0)
         });
       }
@@ -657,20 +655,14 @@ export class JobTemplateComponent {
       const val: any = v;
       if (val.default) {
         if (val.type === 'String') {
-          this.coreService.removeSlashToString(val, 'default');
+          val.default = this.coreService.toShownValue(val.default, 'E');
           delete val.default1;
         } else if (val.type === 'Boolean') {
           val.default = (val.default === true || val.default === 'true');
         }
       }
       if (val.list) {
-        let list = [];
-        val.list.forEach((val) => {
-          let obj = {name: val};
-          this.coreService.removeSlashToString(obj, 'name');
-          list.push(obj);
-        });
-        val.list = list;
+        val.list = val.list.map((item) => ({name: this.coreService.toShownValue(item, 'E')}));
       }
       return {name: k, value: val};
     });
@@ -886,20 +878,14 @@ export class JobTemplateComponent {
           const val: any = this.jitlDocService.normalizeArgument(v);
           if (val.default) {
             if (val.type === 'String') {
-              this.coreService.removeSlashToString(val, 'default');
+              val.default = this.coreService.toShownValue(val.default, 'E');
               delete val.default1;
             } else if (val.type === 'Boolean') {
               val.default = (val.default === true || val.default === 'true');
             }
           }
           if (val.list) {
-            let list = [];
-            val.list.forEach((val) => {
-              let obj = {name: val};
-              this.coreService.removeSlashToString(obj, 'name');
-              list.push(obj);
-            });
-            val.list = list;
+            val.list = val.list.map((item) => ({name: this.coreService.toShownValue(item, 'E')}));
           }
           return {name: k, value: val};
         });

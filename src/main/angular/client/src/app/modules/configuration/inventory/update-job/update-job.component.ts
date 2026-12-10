@@ -395,7 +395,7 @@ export class UpdateJobComponent {
     } else {
       delete this.selectedNode.job.agentName1;
       if (job.subagentClusterIdExpr) {
-        this.coreService.addSlashToString(job, 'subagentClusterIdExpr');
+        job.subagentClusterIdExpr = this.coreService.toStoredValue(job.subagentClusterIdExpr, 'V');
       }
     }
     job.withSubagentClusterIdExpr = this.selectedNode.radio == 'expression';
@@ -417,7 +417,7 @@ export class UpdateJobComponent {
     if (job.defaultArguments) {
       if (job.executable.v1Compatible && job.executable.TYPE === 'ShellScriptExecutable') {
         job.defaultArguments.filter((argu) => {
-          this.coreService.addSlashToString(argu, 'value');
+          this.coreService.storeExpressionRow(argu, 'V');
         });
         this.coreService.convertArrayToObject(job, 'defaultArguments', true);
       } else {
@@ -428,7 +428,7 @@ export class UpdateJobComponent {
       if (job.executable.TYPE === 'InternalExecutable') {
         if (job.executable.arguments && isArray(job.executable.arguments)) {
           job.executable.arguments.filter((argu) => {
-            this.coreService.addSlashToString(argu, 'value');
+            this.coreService.storeExpressionRow(argu, 'E');
           });
           this.coreService.convertArrayToObject(job.executable, 'arguments', true);
         }
@@ -440,7 +440,7 @@ export class UpdateJobComponent {
       if (job.executable.TYPE === 'InternalExecutable') {
         if (job.executable.jobArguments && isArray(job.executable.jobArguments)) {
           job.executable.jobArguments.filter((argu) => {
-            this.coreService.addSlashToString(argu, 'value');
+            this.coreService.storeExpressionRow(argu, 'E');
           });
           this.coreService.convertArrayToObject(job.executable, 'jobArguments', true);
         }
@@ -459,7 +459,7 @@ export class UpdateJobComponent {
       if (job.executable.TYPE === 'ShellScriptExecutable') {
         if (job.executable.env && isArray(job.executable.env)) {
           job.executable.env.filter((env) => {
-            this.coreService.addSlashToString(env, 'value');
+            this.coreService.storeExpressionRow(env, 'E');
           });
           this.coreService.convertArrayToObject(job.executable, 'env', true);
         }

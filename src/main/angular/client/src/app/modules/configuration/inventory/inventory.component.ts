@@ -1682,7 +1682,6 @@ export class SingleDeployComponent {
     }
 
     // "All" and "Required" show all related objects; "Required" pre-selects only the enforced ones (getDependencyState)
-
     return dependencies;
   }
 
@@ -3371,7 +3370,6 @@ export class DeployComponent {
     }
 
     // "All" and "Required" show all related objects; "Required" pre-selects only the enforced ones (getDependencyState)
-
     return dependencies;
   }
 

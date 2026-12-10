@@ -208,7 +208,7 @@ export class FileOrderComponent implements OnChanges, OnInit, OnDestroy {
       }
       this.data.syncState = res.syncState;
       if (res.configuration.directoryExpr) {
-        this.coreService.removeSlashToString(res.configuration, 'directoryExpr');
+        res.configuration.directoryExpr = this.coreService.toShownValue(res.configuration.directoryExpr, 'V');
       }
       this.fileOrder = res;
       this.showMoreAdvanceOptions = sessionStorage['popupShowMoreOptions'] !== null ? sessionStorage['popupShowMoreOptions'] === 'true' : (this.preferences?.showMoreOptions || false);
@@ -280,7 +280,7 @@ export class FileOrderComponent implements OnChanges, OnInit, OnDestroy {
     const obj = this.coreService.clone(json);
     obj.path = this.data.path;
     if (obj.directoryExpr) {
-      this.coreService.addSlashToString(obj, 'directoryExpr');
+      obj.directoryExpr = this.coreService.toStoredValue(obj.directoryExpr, 'V');
     }
     this.coreService.post('inventory/' + this.objectType + '/validate', obj).subscribe((res: any) => {
       this.fileOrder.valid = res.valid;
@@ -490,7 +490,7 @@ export class FileOrderComponent implements OnChanges, OnInit, OnDestroy {
       }
       const obj = this.coreService.clone(this.fileOrder.configuration);
       if (obj.directoryExpr) {
-        this.coreService.addSlashToString(obj, 'directoryExpr');
+        obj.directoryExpr = this.coreService.toStoredValue(obj.directoryExpr, 'V');
       }
       if(this.tags){
         obj.tags = this.tags

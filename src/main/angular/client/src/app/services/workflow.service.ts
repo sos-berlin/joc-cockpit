@@ -3730,7 +3730,7 @@ export class WorkflowService {
       if (job.defaultArguments) {
         if (job.executable.v1Compatible && (job.executable.TYPE === 'ShellScriptExecutable')) {
           job.defaultArguments.forEach((argu: any) => {
-            this.coreService.addSlashToString(argu, 'value');
+            this.coreService.storeExpressionRow(argu, 'V');
           });
           this.coreService.convertArrayToObject(job, 'defaultArguments', true);
         } else {
@@ -3741,7 +3741,7 @@ export class WorkflowService {
         if (job.executable.TYPE === 'InternalExecutable' || job.executable.TYPE === 'Java' || job.executable.TYPE === 'JavaScript' || job.executable.TYPE === 'Python') {
           if (isArray(job.executable.arguments)) {
             job.executable.arguments.forEach((argu: any) => {
-              this.coreService.addSlashToString(argu, 'value');
+              this.coreService.storeExpressionRow(argu, 'E');
             });
             this.coreService.convertArrayToObject(job.executable, 'arguments', true);
           }
@@ -3763,7 +3763,7 @@ export class WorkflowService {
       if (job.executable.TYPE === 'InternalExecutable' || job.executable.TYPE === 'Java') {
         if (job.executable.jobArguments && isArray(job.executable.jobArguments)) {
           job.executable.jobArguments.forEach((argu: any) => {
-            this.coreService.addSlashToString(argu, 'value');
+            this.coreService.storeExpressionRow(argu, 'E');
           });
           this.coreService.convertArrayToObject(job.executable, 'jobArguments', true);
         }
@@ -3789,7 +3789,9 @@ export class WorkflowService {
     if (job.executable.env) {
       if (job.executable.TYPE === 'ShellScriptExecutable') {
         if (job.executable.env && isArray(job.executable.env)) {
-          this.coreService.addSlashToStringForEvn(job.executable);
+          job.executable.env.forEach((env: any) => {
+            this.coreService.storeExpressionRow(env, 'E');
+          });
           this.coreService.convertArrayToObject(job.executable, 'env', true);
         }
       } else {
@@ -3809,17 +3811,12 @@ export class WorkflowService {
           delete value.value['default'];
         }
 
-        if (value.value.type === 'String') {
-          this.coreService.addSlashToString(value.value, 'default');
+        if (value.value.type === 'String' && value.value.default !== undefined) {
+          value.value.default = this.coreService.toStoredValue(value.value.default, 'E');
         }
 
         if (value.value.list) {
-          let list: string[] = [];
-          value.value.list.forEach((obj: { name: string }) => {
-            this.coreService.addSlashToString(obj, 'name');
-            list.push(obj.name);
-          });
-          value.value.list = list;
+          value.value.list = value.value.list.map((obj: { name: string }) => this.coreService.toStoredValue(obj.name, 'E'));
         }
         return !!value.name;
       });
@@ -3827,9 +3824,7 @@ export class WorkflowService {
     }
     if (job.arguments) {
       if (job.arguments && isArray(job.arguments)) {
-        job.arguments.forEach((argu: any) => {
-          this.coreService.addSlashToString(argu, 'value');
-        });
+        // only reached with an empty array (a filled one is converted above): removes it
         this.coreService.convertArrayToObject(job, 'arguments', true);
       }
     }

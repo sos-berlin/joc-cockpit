@@ -596,13 +596,13 @@ export class JobResourceComponent {
     if (this.jobResource.actual && !isEqual(this.jobResource.actual, JSON.stringify(obj))) {
       if (obj.env && isArray(obj.env)) {
         obj.env.filter((env) => {
-          this.coreService.addSlashToString(env, 'value');
+          this.coreService.storeExpressionRow(env, 'E');
         });
         this.coreService.convertArrayToObject(obj, 'env', true);
       }
       if (obj.arguments && isArray(obj.arguments)) {
         obj.arguments.filter((argu) => {
-          this.coreService.addSlashToString(argu, 'value');
+          this.coreService.storeExpressionRow(argu, 'E');
         });
         this.coreService.convertArrayToObject(obj, 'arguments', true);
       }
@@ -711,7 +711,7 @@ export class JobResourceComponent {
       if (this.jobResource.configuration.env) {
         this.jobResource.configuration.env = this.coreService.convertObjectToArray(this.jobResource.configuration, 'env');
         this.jobResource.configuration.env = this.jobResource.configuration.env.filter((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'E');
           return argu.name && (argu.value || argu.value == false || argu.value == 0)
         });
       } else {
@@ -721,7 +721,7 @@ export class JobResourceComponent {
       if (this.jobResource.configuration.arguments) {
         this.jobResource.configuration.arguments = this.coreService.convertObjectToArray(this.jobResource.configuration, 'arguments');
         this.jobResource.configuration.arguments = this.jobResource.configuration.arguments.filter((argu) => {
-          this.coreService.removeSlashToString(argu, 'value');
+          this.coreService.loadExpressionRow(argu, 'E');
           return argu.name && (argu.value || argu.value == false || argu.value == 0)
         });
       } else {
