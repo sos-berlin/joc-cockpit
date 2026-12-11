@@ -32,6 +32,7 @@ export class SearchInputComponent {
   @Input() folders: any = {};
   @Input() changeDetect: boolean;
   @Input() controllerId: string;
+  @Input() forInventory = true;
 
   _tree = [];
   obj = {
@@ -106,10 +107,15 @@ export class SearchInputComponent {
 
   private loadFolders(origin, key): void {
     origin.loading = true;
-    this.coreService.post('inventory/read/folder', {
+    const request: any = {
       path: key,
-      objectTypes: [this.type]
-    }).subscribe({
+      objectTypes: [this.type],
+      forInventory: this.forInventory
+    };
+    if (!this.forInventory) {
+      request.controllerId = this.controllerId;
+    }
+    this.coreService.post('inventory/read/folder', request).subscribe({
       next: (res: any) => {
         let data = this.type == 'NOTICEBOARD' ? res.noticeBoards : this.type == 'LOCK' ? res.locks : this.type === 'JOBRESOURCE' ? res.jobResources :
           this.type === 'WORKFLOW' ? res.workflows : this.type === 'SCHEDULE' ? res.schedules : this.type === 'WORKINGDAYSCALENDAR' ? res.calendars : res.includeScripts;

@@ -139,7 +139,7 @@
           </label>
           <div class="col-sm-6">
             <app-multi-select [attribute]="'workflowNames'" [list]="filter" [nodes]="workflowTree"
-                              [type]="'WORKFLOW'"></app-multi-select>
+                              [type]="'WORKFLOW'" [forInventory]="false" [controllerId]="schedulerIds.selected"></app-multi-select>
           </div>
         </div>
         <div class="form-group row">

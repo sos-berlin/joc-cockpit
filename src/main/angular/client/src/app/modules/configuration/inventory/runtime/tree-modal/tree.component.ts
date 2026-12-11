@@ -110,7 +110,8 @@ export class TreeModalComponent {
       if (this.object === 'Calendar') {
         const obj: any = {
           path: e.key,
-          objectTypes: [this.type]
+          objectTypes: [this.type],
+          forInventory: true
         };
         this.coreService.post('inventory/read/folder', obj).subscribe((res: any) => {
           data.calendars = res.calendars;
