@@ -230,7 +230,7 @@ export class OrderSearchComponent {
     }
     this.coreService.post('tree', {
       controllerId: this.schedulerIds.selected,
-      forInventory: true,
+      forInventory: false,
       types: ['FOLDER']
     }).subscribe({
       next: (res) => {
@@ -474,7 +474,7 @@ export class TaskSearchComponent {
     this.filter.paths = [];
     this.coreService.post('tree', {
       controllerId: this.schedulerIds.selected,
-      forInventory: true,
+      forInventory: false,
       types: ['FOLDER']
     }).subscribe({
       next: (res) => {

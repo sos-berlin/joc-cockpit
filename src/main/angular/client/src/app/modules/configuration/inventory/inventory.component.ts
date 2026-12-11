@@ -14767,6 +14767,9 @@ export class InventoryComponent {
     const obj: any = {
       path: data.path
     };
+    if (!isTrash) {
+      obj.forInventory = true;
+    }
     if (this.inventoryService.checkDeploymentStatus.isChecked && !isTrash) {
       obj.controllerId = this.schedulerIds.selected;
     }

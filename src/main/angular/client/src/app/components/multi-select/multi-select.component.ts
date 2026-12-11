@@ -11,6 +11,7 @@ export class MultiSelectComponent {
   @Input() attribute: string;
   @Input() pathAttribute: string;
   @Input() controllerId: string;
+  @Input() forInventory = true;
   @Input() nodes: any = [];
   @Input() list: any = {};
   @Input() addFolderPossible: boolean;
