@@ -116,7 +116,7 @@ const SETTING_GROUPS: { [section: string]: { [groupKey: string]: SettingEntry[] 
   },
   certificates: {
     certificateExpiration: [
-      ['signing_certificate_expiration', 'advanced']
+      ['ssl_certificate_expiration', 'advanced'], ['signing_certificate_expiration', 'advanced']
     ]
   }
 };
