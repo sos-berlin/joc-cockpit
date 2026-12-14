@@ -3914,7 +3914,7 @@
       "label.x509": "X.509",
       "label.rsa": "RSA",
       "label.ecdsa": "ECDSA",
-      "label.mldsa": "MLDSA",
+      "label.mldsa": "ML-DSA",
       "label.date": "Date",
       "label.distinguishedName": "Distinguished Name",
       "label.caCertificate": "CA Certificate",
@@ -4593,11 +4593,11 @@
       "view_history_orders_duration": "The duration in seconds for which the *HISTORY -> Orders* view will be displayed.\n\nA value 0 excludes the view from kiosk mode.\n\nA value >10 displays the view in kiosk mode."
     },
     "certificates": {
-      "group.certificateExpiration": "Certificate Expiration Alert",
-      "label.ssl_certificate_expiration": "Time remaining before SSL Certificate Expiration",
-      "label.signing_certificate_expiration": "Time remaining before Signing Certificate Expiration",
-      "ssl_certificate_expiration": "ssl_certificate_expiration",
-      "signing_certificate_expiration": "signing_certificate_expiration"
+      "group.certificateExpiration": "Certificate Expiration Alerts",
+      "label.ssl_certificate_expiration": "Number of days before SSL Certificate expiration",
+      "label.signing_certificate_expiration": "Number of days before Signing Certificate expiration",
+      "ssl_certificate_expiration": "The number of days remaining before SSL Certificates will expire. If a Certificate will expire within this period, then an alert will be raised by the GUI that is visible to users assigned the permission to manage SSL Certificates.",
+      "signing_certificate_expiration": "The number of days remaining before Signing Certificates will expire. If a Certificate will expire within this period, then an alert will be raised by the GUI that is visible to the user assigned the Signing Certificate."
     }
   },
   "user": {

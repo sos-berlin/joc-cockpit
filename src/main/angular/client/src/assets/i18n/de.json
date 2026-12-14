@@ -3914,7 +3914,7 @@
       "label.x509": "X.509",
       "label.rsa": "RSA",
       "label.ecdsa": "ECDSA",
-      "label.mldsa": "MLDSA",
+      "label.mldsa": "ML-DSA",
       "label.date": "Datum",
       "label.distinguishedName": "Distinguished Name",
       "label.caCertificate": "CA Zertifikat",
@@ -4596,8 +4596,8 @@
       "group.certificateExpiration": "Warnung für Ablauf des Zertifkats",
       "label.ssl_certificate_expiration": "Frist bis zum Ablauf von SSL Zertifikaten",
       "label.signing_certificate_expiration": "Frist bis zum Ablauf von Signierzertifikaten",
-      "ssl_certificate_expiration": "ssl_certificate_expiration",
-      "signing_certificate_expiration": "signing_certificate_expiration"
+      "ssl_certificate_expiration": "Die Anzahl der verbleibenden Tage bis zum Ablauf von SSL-Zertifikaten. Wenn ein Zertifikat innerhalb dieses Zeitraums abläuft, wird in der Benutzeroberfläche eine Warnmeldung angezeigt, die für Benutzer sichtbar ist, denen die Berechtigung zur Verwaltung von SSL-Zertifikaten zugewiesen wurde.",
+      "signing_certificate_expiration": "Die Anzahl der verbleibenden Tage bis zum Ablauf der Signaturzertifikate. Wenn ein Zertifikat innerhalb dieses Zeitraums abläuft, wird über die Benutzeroberfläche eine Warnmeldung angezeigt, die für den Benutzer sichtbar ist, dem das Signaturzertifikat zugewiesen wurde."
     }
   },
   "user": {
