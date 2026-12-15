@@ -3913,7 +3913,7 @@
       "label.x509": "X.509",
       "label.rsa": "RSA",
       "label.ecdsa": "ECDSA",
-      "label.mldsa": "MLDSA",
+      "label.mldsa": "ML-DSA",
       "label.date": "Date",
       "label.distinguishedName": "Distinguished Name",
       "label.caCertificate": "Autorité de Certification",
@@ -4593,10 +4593,10 @@
     },
     "certificates": {
       "group.certificateExpiration": "Alerte d'Expiration de Certificat",
-      "label.ssl_certificate_expiration": "Délai jusqu'à l'Expiration du Certificat SSL",
-      "label.signing_certificate_expiration": "Délai jusqu'à l'Expiration du Certificat de Signature",
-      "ssl_certificate_expiration": "ssl_certificate_expiration",
-      "signing_certificate_expiration": "signing_certificate_expiration"
+      "label.ssl_certificate_expiration": "Délai jusqu'à l'expiration du Certificat SSL",
+      "label.signing_certificate_expiration": "Délai jusqu'à l'expiration du Certificat de Signature",
+      "ssl_certificate_expiration": "Nombre de jours restants avant l'expiration des Certificats SSL. Si un certificat arrive à expiration au cours de cette période, une alerte sera générée par l'interface graphique et sera visible par les utilisateurs disposant des droits nécessaires pour gérer les Certificats SSL.",
+      "signing_certificate_expiration": "Nombre de jours restants avant l'expiration des Certificats de Signature. Si un certificat arrive à expiration au cours de cette période, une alerte sera générée par l'interface graphique et sera visible par l'utilisateur auquel le Certificat de Signature a été attribué."
     }
   },
   "user": {
