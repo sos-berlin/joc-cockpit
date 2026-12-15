@@ -22,22 +22,22 @@ Las operaciones sobre fechas de plan incluyen:
 
 Se muestran los siguientes objetos:
 
-- **Publicando Workflow**: En el lado izquierdo se muestra el Workflow que publica Avisos.
+- **Workflow Emisor**: En el lado izquierdo se muestra el Workflow que publica Avisos.
 - **Aviso**: En la sección central se muestra el nombre del Tablero de Avisos que crea el Aviso.
-- **Recibiendo Workflow**: En el lado derecho se muestra el Workflow que espera o consume el Aviso.
+- **Workflow Receptor**: En el lado derecho se muestra el Workflow que espera o consume el Aviso.
 
 Se indican las siguientes relaciones:
 
-- **Publicando Workflow**: Crea uno o más Avisos que son esperados/consumidos por uno o más *Recibiendo Workflows*.
-- **Recibiendo Workflow**: Espera/consume uno o más Avisos del mismo o de diferentes *Publicando Workflows*.
+- **Workflow Emisor**: Crea uno o más Avisos que son esperados/consumidos por uno o más *Workflows Receptores*.
+- **Workflow Receptor**: Espera/consume uno o más Avisos del mismo o de diferentes *Workflows Emisores*.
 
 El estado de cumplimiento de las dependencias se indica mediante líneas:
 
-- **Línea en Color Azul**: Se ha anunciado un Aviso para un momento futuro en que la Orden del *Publicando Workflow* se iniciará y creará el Aviso.
+- **Línea en Color Azul**: Se ha anunciado un Aviso para un momento futuro en que la Orden del *Workflow Emisor* se iniciará y creará el Aviso.
 - **Línea en Color Verdoso**: La dependencia no está resuelta; se ha publicado un Aviso pero no ha sido procesado aún por todos los *Recibiendo Workflows*.
-  - **Recibiendo Workflow en Color Verdoso**: La Orden del *Recibiendo Workflow* se ha iniciado pero no ha llegado a la instrucción del Workflow que verifica los Avisos.
-  - **Recibiendo Workflow en Color Azul**: La Orden del *Recibiendo Workflow* está programada para iniciarse en un momento posterior durante el día.
-- **Línea en Color Gris**: La dependencia está resuelta; el Aviso ha sido publicado y consumido por un *Recibiendo Workflow*.
+  - **Workflow Receptor en Color Verdoso**: La Orden del *Workflow Receptor* se ha iniciado pero no ha llegado a la instrucción del Workflow que verifica los Avisos.
+  - **Workflow Receptor en Color Azul**: La Orden del *Workflow Receptor* está programada para iniciarse en un momento posterior durante el día.
+- **Línea en Color Gris**: La dependencia está resuelta; el Aviso ha sido publicado y consumido por un *Workflow Receptor*.
 
 ## Filtros
 
