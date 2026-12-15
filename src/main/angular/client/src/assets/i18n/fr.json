@@ -2072,7 +2072,7 @@
     "button.notSynchronized": "Non Synchronisé",
     "button.suspended": "Suspendu",
     "button.outstanding": "Pendant",
-    "button.skipped": "Ignorée",
+    "button.skipped": "Ignoré",
     "button.stopped": "Arrêté"
   },
   "header": {
@@ -3145,8 +3145,8 @@
         "argumentValue": "Limite les résultats aux ^Workflow^s contenant des ^Tâches|job^ dont les valeurs d'arguments correspondent à la chaîne de recherche indiquée.\n\nPour plus d'informations sur l'utilisation des méta-caractères, voir ^Recherche d'Inventaire|inventory-search^.",
         "environmentName": "Limite les résultats aux ^Workflow^s contenant des ^Tâches|job^ dont les noms des variables d'environnement correspondent à la chaîne de recherche indiquée.\n\nPour plus d'informations sur l'utilisation des méta-caractères, voir ^Recherche d'Inventaire|inventory-search^.",
         "environmentValue": "Limite les résultats aux ^Workflow^s contenant des ^Tâches|job^ dont les valeurs des variables d'environnement correspondent à la chaîne de recherche indiquée.\n\nPour plus d'informations sur l'utilisation des méta-caractères, voir ^Recherche d'Inventaire|inventory-search^.",
-        "workflowSynchronizationStatus": "Limite les résultats aux ^Workflow^s présentant le statut de synchronisation indiqué :\n- **synchronisés** entre ^Inventaire|inventory^ et ^Contrôleur|controller^, c'est-à-dire que les Workflows sont ^déployés|deployment^.\n- **non synchronisés** entre Inventaire et Contrôleur, c'est-à-dire que les Workflows ne sont pas disponibles sur le Contrôleur.",
-        "workflowAvailabilityStatus": "Limite les résultats aux ^Workflow^s présentant l'un des statuts de disponibilité suivants :\n- **Synchronisés** entre ^Inventaire|inventory^ et ^Contrôleur|controller^, Workflows sont ^déployés|deployment^.\n- **Non Synchronisés** entre Inventaire et Contrôleur, Workflows ne sont pas disponibles sur le Contrôleur.\n- **Suspendu** : les Workflows sont mis en attente à la suite d'une intervention de l'utilisateur.\n- **Pendant** : la réponse d'un ou plusieurs ^Agent^s fait défaut après la suspension ou la reprise des Workflows.",
+        "workflowSynchronizationStatus": "Limite les résultats aux ^Workflow^s présentant le statut de synchronisation indiqué :\n- **synchronisé** entre ^Inventaire|inventory^ et ^Contrôleur|controller^, c'est-à-dire que les Workflows sont ^déployés|deployment^.\n- **non synchronisé** entre Inventaire et Contrôleur, c'est-à-dire que les Workflows ne sont pas disponibles sur le Contrôleur.",
+        "workflowAvailabilityStatus": "Limite les résultats aux ^Workflow^s présentant l'un des statuts de disponibilité suivants :\n- **Synchronisé** entre ^Inventaire|inventory^ et ^Contrôleur|controller^, Workflows sont ^déployés|deployment^.\n- **Non Synchronisé** entre Inventaire et Contrôleur, Workflows ne sont pas disponibles sur le Contrôleur.\n- **Suspendu** : les Workflows sont mis en attente à la suite d'une intervention de l'utilisateur.\n- **Pendant** : la réponse d'un ou plusieurs ^Agent^s fait défaut après la suspension ou la reprise des Workflows.",
         "jobAvailabilityStatus": "Limite les résultats aux ^Workflow^s dont le statut de disponibilité des ^Tâches|job^ est le suivant :\n- **Ignoré** : les Tâches sont ignorées par les ^Ordres|order^.\n- **Arrêté** : les Tâches ^suspendent|suspended^ les Ordres."
       }
     },
@@ -4759,7 +4759,7 @@
     "label.sessionsFound": "Séances trouvées",
     "label.sessionFound": "Séance trouvée",
     "label.approvalsConfirmationEmail": "E-mail de Demande d'Autorisation",
-    "label.banned": "bloqué",
+    "label.banned": "Bloqué",
     "button.addGroupRole": "Ajouter Groupes/Rôles",
     "button.addIdentityService": "Ajouter un Service d'Identité",
     "button.addPermission": "Ajouter une Autorisation",
