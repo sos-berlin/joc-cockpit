@@ -2438,12 +2438,19 @@ export class DeployComponent {
     }
     const APIs = [];
     if (this.isRemove && (!this.data.dailyPlan && !this.data.object && !this.data.controller)) {
-      APIs.push(this.coreService.post('inventory/deployables', obj).pipe(
-        catchError(error => of(error))
-      ));
-      APIs.push(this.coreService.post('inventory/releasables', obj).pipe(
-        catchError(error => of(error))
-      ));
+      const types: string[] = obj.objectTypes || [];
+      const needDeployables = types.length === 0 || types.some(t => this.inventoryService.isControllerObject(t));
+      const needReleasables = types.length === 0 || types.some(t => !this.inventoryService.isControllerObject(t));
+      if (needDeployables) {
+        APIs.push(this.coreService.post('inventory/deployables', obj).pipe(
+          catchError(error => of(error))
+        ));
+      }
+      if (needReleasables) {
+        APIs.push(this.coreService.post('inventory/releasables', obj).pipe(
+          catchError(error => of(error))
+        ));
+      }
     } else if (this.releasable) {
       APIs.push(this.coreService.post('inventory/releasables', obj).pipe(
         catchError(error => of(error))
@@ -2489,7 +2496,7 @@ export class DeployComponent {
                 });
               }
               if (mergeObj.releasables) {
-                mergeObj.releasables = res.releasables.filter((item: any) => {
+                mergeObj.releasables = mergeObj.releasables.filter((item: any) => {
                   let flag = false;
                   for (let i in this.data.list) {
                     if (this.data.list[i].name == item.objectName) {
