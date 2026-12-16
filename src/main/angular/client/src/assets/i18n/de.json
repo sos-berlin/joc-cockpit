@@ -5419,7 +5419,7 @@
       "outstanding": "Ein ^Arbeitsablauf|workflow^ ist ausstehend, wenn nicht alle ^Agent^en das Aussetzen oder die Wiederaufnahme des Arbeitsablaufs bestätigt haben.",
       "not_in_sync": "Ein ^Arbeitsablauf|workflow^ ist nicht synchron, wenn er nicht auf den ^Controller^ ^ausgerollt|deployment^ wurde.",
       "suspending": "Ein ^Arbeitsablauf|workflow^ ist ausstehend, wenn nicht alle ^Agent^en das Aussetzen des Arbeitsablaufs bestätigt haben.",
-      "unknown": "Unknown"
+      "unknown": "Wenn kein ^Controller^ angeschlossen ist, wird ein der Status des ^Arbeitsablaufs|workflow^ als *unbekannt* gemeldet."
     },
     "findAndReplace": {
       "label.find": "Suchen",
