@@ -1637,7 +1637,7 @@ export class AdmissionTimeComponent {
           this.addToRestrictedScheme(periodData);
 
         } else if (this.isEdit && this.index > -1 && this.data.periodList[this.index]) {
-          this.data.periodList[this.index] = periodData[0];
+          this.replaceEditedFrequency(this.index, periodData, p ? [] : periods);
 
         } else if (this.restrictedSchemeIndex > -1) {
           const oldScheme = this.job.admissionTimeScheme.restrictedSchemes[this.restrictedSchemeIndex];
@@ -1665,6 +1665,41 @@ export class AdmissionTimeComponent {
     }
     this.forceChangeDetection();
     this.resetAndClose(myForm);
+  }
+
+  /**
+   * Replaces the edited row of the cycle's period list with ALL generated rows
+   * (several month days, weekdays or specific dates), not only the first one.
+   * A generated row whose day already exists as another row is merged into it.
+   */
+  private replaceEditedFrequency(index: number, periodData: any[], editedPeriods: any[]): void {
+    this.data.periodList.splice(index, 1);
+    let insertAt = index;
+    periodData.forEach(newPeriod => {
+      const existingIndex = this.data.periodList.findIndex(existing =>
+        existing.day === newPeriod.day &&
+        existing.frequency === newPeriod.frequency &&
+        existing.secondOfWeek === newPeriod.secondOfWeek
+      );
+      if (existingIndex > -1) {
+        newPeriod.periods = this.mergeCyclePeriods(this.data.periodList[existingIndex].periods, newPeriod.periods, editedPeriods);
+        this.data.periodList[existingIndex] = newPeriod;
+      } else {
+        this.data.periodList.splice(insertAt++, 0, newPeriod);
+      }
+    });
+  }
+
+  private mergeCyclePeriods(...lists: any[][]): any[] {
+    const merged = [];
+    lists.forEach(list => {
+      (list || []).forEach(period => {
+        if (!merged.some(m => m.startTime === period.startTime && m.duration === period.duration)) {
+          merged.push(this.coreService.clone(period));
+        }
+      });
+    });
+    return merged;
   }
 
   private resetAndClose(myForm): void {

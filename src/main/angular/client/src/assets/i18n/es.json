@@ -5418,7 +5418,8 @@
       "suspended": "Un ^Workflow^ está suspendido cuando el usuario lo pausa.",
       "outstanding": "Un ^Workflow^ está pendiente si no todos los ^Agent^es han confirmado la suspensión o reanudación del Workflow.",
       "not_in_sync": "Un ^Workflow^ no está sincronizado si no ha sido ^desplegado|deployment^ al ^Controlador|controller^.",
-      "suspending": "Un ^Workflow^ está suspendiéndose si no todos los ^Agent^es han confirmado que el Workflow ha sido suspendido."
+      "suspending": "Un ^Workflow^ está suspendiéndose si no todos los ^Agent^es han confirmado que el Workflow ha sido suspendido.",
+      "unknown": "Unknown"
     },
     "findAndReplace": {
       "label.find": "Buscar",

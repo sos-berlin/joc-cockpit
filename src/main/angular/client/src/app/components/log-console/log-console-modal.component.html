@@ -57,24 +57,11 @@
           </div>
         }
         @if (form.dateMode === 'specific') {
-          <div class="d-flex">
-            <div class="flex-grow-1 p-r-xs" [ngClass]="{'has-error': dateFromDate.touched && !form.dateFromDate}">
-              <nz-date-picker #dateFromDate="ngModel" [(ngModel)]="form.dateFromDate" name="dateFromDate"
-                              class="w-full" nzAllowClear required
-                              nzFormat="yyyy-MM-dd"
-                              [nzPlaceHolder]="'logConsole.placeholder.selectDate' | translate">
-              </nz-date-picker>
-              @if (dateFromDate.touched && !form.dateFromDate) {
-                <div class="help-block text-danger">{{ 'error.message.requiredError' | translate }}</div>
-              }
-            </div>
-            <div class="p-l-xs">
-              <nz-time-picker [(ngModel)]="form.dateFromTime" name="dateFromTime"
-                              class="w-full" nzAllowClear nzFormat="HH:mm:ss"
-                              [nzPlaceHolder]="'logConsole.placeholder.selectTime' | translate">
-              </nz-time-picker>
-            </div>
-          </div>
+          <app-date-input [object]="form" [attributeDate]="'dateFromDate'" [attributeTime]="'fromTime'"
+                          [isTime]="true" [isAllowClear]="true" [isRequired]="true" [isTimeRequired]="false"
+                          [name]="'dateFrom'" [dateFormat]="dateFormat"
+                          [placeholder]="('logConsole.placeholder.selectDate' | translate) + ' (' + (dateFormat | uppercase) + ')'"
+          ></app-date-input>
         }
       </div>
     </div>
@@ -96,21 +83,11 @@
           </div>
         }
         @if (form.dateMode === 'specific') {
-          <div class="d-flex">
-            <div class="flex-grow-1 p-r-xs">
-              <nz-date-picker [(ngModel)]="form.dateToDate" name="dateToDate"
-                              class="w-full" nzAllowClear
-                              nzFormat="yyyy-MM-dd"
-                              [nzPlaceHolder]="'logConsole.placeholder.selectDate' | translate">
-              </nz-date-picker>
-            </div>
-            <div class="p-l-xs">
-              <nz-time-picker [(ngModel)]="form.dateToTime" name="dateToTime"
-                              class="w-full" nzAllowClear nzFormat="HH:mm:ss"
-                              [nzPlaceHolder]="'logConsole.placeholder.selectTime' | translate">
-              </nz-time-picker>
-            </div>
-          </div>
+          <app-date-input [object]="form" [attributeDate]="'dateToDate'" [attributeTime]="'toTime'"
+                          [isTime]="true" [isAllowClear]="true" [isRequired]="false" [isTimeRequired]="false"
+                          [name]="'dateTo'" [dateFormat]="dateFormat"
+                          [placeholder]="('logConsole.placeholder.selectDate' | translate) + ' (' + (dateFormat | uppercase) + ')'"
+          ></app-date-input>
         }
       </div>
     </div>

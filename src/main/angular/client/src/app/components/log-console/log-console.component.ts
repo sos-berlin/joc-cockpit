@@ -2605,10 +2605,10 @@ export class LogConsoleModalComponent implements OnInit {
     dateMode:        'relative' as 'relative' | 'specific',
     dateFrom:        '0d',
     dateFromDate:    null as Date | null,
-    dateFromTime:    null as Date | null,
+    fromTime:        '',   // 'HH:mm:ss', typed or picked in app-date-input
     dateTo:          '',
     dateToDate:      null as Date | null,
-    dateToTime:      null as Date | null,
+    toTime:          '',   // 'HH:mm:ss', typed or picked in app-date-input
     timeZone:        '',
     numOfLines:      null,
     limit:           null
@@ -2617,6 +2617,7 @@ export class LogConsoleModalComponent implements OnInit {
   logRequest: LogConsoleRequest | null = null;
   isDownloading = false;
   preferencesTz = '';
+  dateFormat = '';
 
   readonly levelOptions = [
     { value: 'WARN',  label: 'logConsole.label.levelOption.warn'  },
@@ -2641,14 +2642,16 @@ export class LogConsoleModalComponent implements OnInit {
   constructor(public activeModal: NzModalRef, private coreService: CoreService, private translate: TranslateService) {}
 
   ngOnInit(): void {
-    // Resolve user profile timezone
+    // Resolve user profile timezone and date format
+    let prefs: any = {};
     if (sessionStorage['preferences']) {
       try {
-        const prefs = JSON.parse(sessionStorage['preferences']);
+        prefs = JSON.parse(sessionStorage['preferences']) || {};
         this.preferencesTz = prefs.zone || '';
         if (prefs.numOfNextLogLines) this.form.limit      = Number(prefs.numOfNextLogLines) || null;
       } catch { /**/ }
     }
+    this.dateFormat = this.coreService.getDateFormat(prefs.dateFormat);
     if (!this.preferencesTz) {
       this.preferencesTz = this.coreService.getTimeZone();
     }
@@ -2675,9 +2678,13 @@ export class LogConsoleModalComponent implements OnInit {
         if (s.dateTo !== undefined)     this.form.dateTo     = s.dateTo;
         if (s.timeZone)                 this.form.timeZone   = s.timeZone;
         if (s.dateFromDate) this.form.dateFromDate = new Date(s.dateFromDate);
-        if (s.dateFromTime) this.form.dateFromTime = new Date(s.dateFromTime);
         if (s.dateToDate)   this.form.dateToDate   = new Date(s.dateToDate);
-        if (s.dateToTime)   this.form.dateToTime   = new Date(s.dateToTime);
+        // Times are stored as 'HH:mm:ss'; older sessions stored an ISO date (dateFromTime/dateToTime).
+        this.form.fromTime = this.restoreTime(s.fromTime, s.dateFromTime);
+        this.form.toTime   = this.restoreTime(s.toTime, s.dateToTime);
+        // Keep the clock icons of app-date-input in step with the restored text
+        if (this.form.fromTime) this.coreService.selectTime(this.form.fromTime, true, this.form, 'from');
+        if (this.form.toTime)   this.coreService.selectTime(this.form.toTime, true, this.form, 'toTime');
         if (s.numOfLines)     this.form.numOfLines = Number(s.numOfLines);
         if (s.serviceId)      this.form.serviceId  = s.serviceId;
       } catch { /**/ }
@@ -2770,6 +2777,36 @@ export class LogConsoleModalComponent implements OnInit {
     }
   }
 
+  /** Returns a valid 'HH:mm:ss' (missing minutes/seconds filled with 00) or '' when the value is empty or invalid. */
+  private normalizeTime(value: string): string {
+    const match = /^(\d{1,2})(?::(\d{1,2})?)?(?::(\d{1,2})?)?$/.exec((value || '').trim());
+    if (!match) {
+      return '';
+    }
+    const [h, m, s] = [match[1], match[2] || '0', match[3] || '0'].map(v => Number(v));
+    if (h > 24 || m > 59 || s > 59) {
+      return '';
+    }
+    if (h === 24) {
+      return '23:59:59';
+    }
+    return [h, m, s].map(v => String(v).padStart(2, '0')).join(':');
+  }
+
+  /** Restores a saved time; falls back to the ISO date that older sessions stored. */
+  private restoreTime(time: string, legacyIso: string): string {
+    if (time) {
+      return this.normalizeTime(time);
+    }
+    if (legacyIso) {
+      const d = new Date(legacyIso);
+      if (!isNaN(d.getTime())) {
+        return [d.getHours(), d.getMinutes(), d.getSeconds()].map(v => String(v).padStart(2, '0')).join(':');
+      }
+    }
+    return '';
+  }
+
   private saveFormState(): void {
     const toSave: any = {
       level:      this.form.level,
@@ -2781,9 +2818,9 @@ export class LogConsoleModalComponent implements OnInit {
       serviceId:  this.form.serviceId || undefined
     };
     if (this.form.dateFromDate instanceof Date) toSave.dateFromDate = this.form.dateFromDate.toISOString();
-    if (this.form.dateFromTime instanceof Date) toSave.dateFromTime = this.form.dateFromTime.toISOString();
     if (this.form.dateToDate   instanceof Date) toSave.dateToDate   = this.form.dateToDate.toISOString();
-    if (this.form.dateToTime   instanceof Date) toSave.dateToTime   = this.form.dateToTime.toISOString();
+    if (this.form.fromTime) toSave.fromTime = this.form.fromTime;
+    if (this.form.toTime)   toSave.toTime   = this.form.toTime;
     if (this.form.numOfLines) toSave.numOfLines = this.form.numOfLines;
     try { sessionStorage['logConsoleLastForm'] = JSON.stringify(toSave); } catch { /**/ }
   }
@@ -2792,19 +2829,15 @@ export class LogConsoleModalComponent implements OnInit {
     const tz = this.effectiveTz;
     // Build a datetime string from picker values without browser-timezone influence,
     // then interpret it in the effective timezone and send UTC to the API.
-    const buildDateStr = (dateVal: Date, timeVal: Date | null, defaultTime: string): string => {
+    const buildDateStr = (dateVal: Date, timeVal: string, defaultTime: string): string => {
       const y  = dateVal.getFullYear();
       const mo = String(dateVal.getMonth() + 1).padStart(2, '0');
       const d  = String(dateVal.getDate()).padStart(2, '0');
-      let timePart = defaultTime;
-      if (timeVal) {
-        timePart = `${String(timeVal.getHours()).padStart(2, '0')}:${String(timeVal.getMinutes()).padStart(2, '0')}:${String(timeVal.getSeconds()).padStart(2, '0')}`;
-      }
-      return `${y}-${mo}-${d} ${timePart}`;
+      return `${y}-${mo}-${d} ${this.normalizeTime(timeVal) || defaultTime}`;
     };
     let dateFrom: string;
     if (this.form.dateMode === 'specific' && this.form.dateFromDate) {
-      const localStr = buildDateStr(this.form.dateFromDate, this.form.dateFromTime, '00:00:00');
+      const localStr = buildDateStr(this.form.dateFromDate, this.form.fromTime, '00:00:00');
       // dateFrom = moment.tz(localStr, 'YYYY-MM-DD HH:mm:ss', tz).utc().format('YYYY-MM-DDTHH:mm:ss[Z]');
       dateFrom = localStr;
     } else {
@@ -2812,7 +2845,7 @@ export class LogConsoleModalComponent implements OnInit {
     }
     let dateTo: string | undefined;
     if (this.form.dateMode === 'specific' && this.form.dateToDate) {
-      const localStr = buildDateStr(this.form.dateToDate, this.form.dateToTime, '23:59:59');
+      const localStr = buildDateStr(this.form.dateToDate, this.form.toTime, '23:59:59');
       // dateTo = moment.tz(localStr, 'YYYY-MM-DD HH:mm:ss', tz).utc().format('YYYY-MM-DDTHH:mm:ss[Z]');
       dateTo = localStr;
     } else {

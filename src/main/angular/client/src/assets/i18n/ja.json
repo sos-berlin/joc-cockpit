@@ -5418,7 +5418,8 @@
       "suspended": "一時停止",
       "outstanding": "保留",
       "not_in_sync": "未同期",
-      "suspending": "一時停止"
+      "suspending": "一時停止",
+      "unknown": "Unknown"
     },
     "findAndReplace": {
       "label.find": "検索",
