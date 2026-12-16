@@ -5419,7 +5419,7 @@
       "outstanding": "Un ^Workflow^ est en attente tant que tous les ^Agents^ n'ont pas confirmé sa suspension ou sa reprise.",
       "not_in_sync": "Un ^Workflow^ est non synchronisé lorsqu'il n'est pas ^déployé|deployment^ sur le ^Contrôleur^.",
       "suspending": "Un ^Workflow^ est en attente tant que tous les ^Agents^ n'ont pas confirmé sa suspension.",
-      "unknown": "Unknown"
+      "unknown": "Un statut ^Workflow^ *inconnu* est signalé si aucun ^Contrôleur|controller^ n'est connecté."
     },
     "findAndReplace": {
       "label.find": "Rechercher",
