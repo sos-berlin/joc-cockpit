@@ -181,7 +181,7 @@
     "label.agentClusterName": "Agent Cluster Name",
     "label.url": "URL",
     "label.asStandaloneAgent": "As Autonomous Agent",
-    "label.primaryDirectorId": "Primary Director ID",
+    "label.primaryDirectorId": "Primary Director Agent ID",
     "label.clusterWatcher": "Cluster Watch",
     "label.disabled": "Disabled",
     "label.hidden": "Hidden",
@@ -3324,7 +3324,7 @@
     "message.operationTimeoutOrCancelled": "The operation timed out or was cancelled",
     "message.notSecureConnection": "Your connection to JOC Cockpit is not secure. Use of the Identity Service requires a secure HTTPS connection.",
     "--------LOGIN DIALOG TOOLTIPS------------": "Page: Login, Sub-tab: -, Pop-up: -, Source: api-request.component.html, Fields: password",
-    "tooltip.password": "Password"
+    "tooltip.password": "Password for login to JOC Cockpit"
   },
   "register": {
     "label.displayName": "Name",
@@ -3962,7 +3962,7 @@
       "tooltip.keyID": "The Key ID is the Distinguished Name of the Certificate.\n- When used for *SSL Key Management*, i.e. for HTTPS connections between JS7 products, then the CN (common name) attribute must hold the hostname.\n- When used for *Signature Key Management*, i.e. for signing ^Inventory^ objects during ^Deployment^, then a unique value should be chosen for the Certificate's CN attribute.",
       "tooltip.setExpiryDate": "Sets the expiration date of the Certificate.\n\nCertificates do not require an expiration date. It is good practice to limit the lifetime of a Certificate, though there is no technical reason that makes short-lived Certificates more secure.\n\nThe effective impact comes from browser vendors who tend to deny use of Certificates with a lifetime of more than 1-2 years.",
       "tooltip.date": "Sets the Expiration Date of the Certificate.",
-      "tooltip.keyAlgorithm": "The Key Algorithm offers choices:\n- **ECDSA** is the preferable choice as it creates shorter X.509 keys and certificates that cause less load for encryption/decryption.\n- **RSA** is a seasoned standard.\n- **PGP** is based on a web of trust instead of X.509 certificate hierarchies.",
+      "tooltip.keyAlgorithm": "The Key Algorithm offers choices:\n- **ECDSA** is the preferable choice as it creates shorter X.509 keys and certificates that cause less load for encryption/decryption.\n- **RSA** is a seasoned standard.\n- **ML-DSA** is a quantum-resistent algorithm.\n- **PGP** is based on a web of trust instead of X.509 certificate hierarchies.",
       "tooltip.useSigningKeys": "When creating Keys and Certificates for *Signature Key Management*, the Certificates must be signed by a Certificate Authority.\n\nThe option is offered to use the CA Certificate stored for *SSL Key Management* as the Root CA for certificates used for signing ^Inventory^ objects during ^Deployment^.",
       "tooltip.distinguishedName": "The Distinguished Name is the unique identifier of a certificate. Typically, it shares parts of the attribute hierarchy with the Root/Intermediate CA Certificate, for example\n- **Intermediate CA Certificate**: `CN=Intermediate CA,O=Example Org,DC=example,DC=com`\n- **Server Certificate**: `CN=server-name,O=Example Org,DC=example,DC=com`\n- **Signing Certificate**: `CN=John Doe,OU=Example Unit,O=Example Org,DC=example,DC=com`",
       "tooltip.privateKey": "Private Key",
@@ -4950,8 +4950,8 @@
         "iamLdapSystemPassword": "An LDAP System User Password is usually required when an LDAP System User Account is specified.",
         "iamLdapReadTimeout": "The LDAP Read Timeout is applied for an established connection.\n\nUsers who find their LDAP connection timed out, should consider checking firewall rules.",
         "iamLdapConnectTimeout": "The LDAP Connect Timeout is applied when establishing a connection.\n\nUsers who find their LDAP connection timed out, should consider checking firewall rules.",
-        "iamLdapSysemUserDnTemplate": "The LDAP System User DN Template is applied, for example, from a Distinguished Name that identifies the System User Account, for example, `account@example.com`.",
-        "disableNestedGroupSearch": "An account can be a member of a Security Group that itself is a member of some other Security Group.\n\nBy default, nested groups are looked up which can increase look-up time for group memberships."
+        "iamLdapSysemUserDnTemplate": "LDAP System User DN Template” is the expression that returns the Distinguished Name of the user account.\n\nFor Active Directory the value `{0}` can be specified which corresponds to user input, for example, `account@example.com`.\n\nA values from the example `CN={0},OU=IT,O=SOS,DC=example,DC=com` limits user input to the value of the CN attribute.",
+        "disableNestedGroupSearch": "An account can be a member of a Security Group that itself is a member of some other Security Group.\n\nBy default, nested groups are looked up which can increase look-up time for group membership."
       },
       "keycloak": {
         "iamKeycloakUrl": "Keycloak URL",
@@ -5207,7 +5207,7 @@
     "label.subagentClusterIdExpr": "Subagent Cluster ID Expression",
     "label.agentAssignment": "Agent Assignment",
     "label.agentSelectFromList": "Subagent Cluster",
-    "label.agentOrSubagentSelectFromList": "Agent or Subagent Cluster",
+    "label.agentOrSubagentSelectFromList": "Agent Cluster or Subagent Cluster",
     "label.agentAsExpression": "Subagent Cluster Expression",
     "label.byListVariable": "By List Variable",
     "label.bySubagentCluster": "By Subagent Cluster",
@@ -5234,7 +5234,7 @@
     "label.historyDetails": "History Details",
     "label.addBulkOrderToWorkflows": "Add Bulk Orders",
     "label.segment": "Segment",
-    "label.segmentEnd": "Segment End",
+    "label.segmentEnd": "Segment-End",
     "label.magnetize": "Magnetize",
     "label.includeChildren": "Magnetize child orders ({{count}})",
     "label.releaseChildren": "Demagnetize child orders ({{count}})",

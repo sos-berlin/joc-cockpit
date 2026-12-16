@@ -3324,7 +3324,7 @@
     "message.operationTimeoutOrCancelled": "L'opération a dépassé le temps imparti ou a été annulée",
     "message.notSecureConnection": "Votre connexion à JOC Cockpit n'est pas sécurisée. L'utilisation du Service d'Identité nécessite une connexion HTTPS sécurisée.",
     "--------LOGIN DIALOG TOOLTIPS------------": "Page: Login, Sub-tab: -, Pop-up: -, Source: api-request.component.html, Fields: password",
-    "tooltip.password": "Password"
+    "tooltip.password": "Mot de passe pour la connexion à JOC Cockpit"
   },
   "register": {
     "label.displayName": "Nom",
@@ -3962,7 +3962,7 @@
       "tooltip.keyID": "L'identifiant de clé correspond au Distinguished Name du Certificat.\n- En cas d'utilisation pour la *Gestion Clés SSL*, c'est-à-dire pour les connexions HTTPS entre les produits JS7, l'attribut CN (nom commun) doit contenir le nom d'hôte.\n- En cas d'utilisation pour la *Gestion Clés de Signature*, c'est-à-dire pour la signature d'objets ^Inventaire|inventory^ lors du ^déploiement|deployment^, il convient de choisir une valeur unique pour l'attribut CN du Certificat.",
       "tooltip.setExpiryDate": "Spécifie la date d'expiration du Certificat.\n\nLes Certificats ne doivent pas nécessairement comporter de date d'expiration. Il est toutefois recommandé de limiter la durée de validité d'un certificat, même s'il n'existe aucune raison technique pour laquelle des Certificats à courte durée de validité sont plus sûrs.\n\nCette restriction est en réalité imposée par les éditeurs de navigateurs, qui ont tendance à refuser l'utilisation de Certificats dont la durée de validité dépasse 1 à 2 ans.",
       "tooltip.date": "Spécifie da date d'expiration",
-      "tooltip.keyAlgorithm": "L'Algorithme Clé propose plusieurs options :\n- **ECDSA** est l'option privilégiée, car elle génère des clés X.509 et des certificats plus courts, ce qui réduit la charge liée au chiffrement et au déchiffrement.\n- **RSA** est une norme éprouvée.\n- **PGP** repose sur un réseau de confiance plutôt que sur les hiérarchies de certificats X.509.",
+      "tooltip.keyAlgorithm": "L'Algorithme Clé propose plusieurs options :\n- **ECDSA** est l'option privilégiée, car elle génère des clés X.509 et des certificats plus courts, ce qui réduit la charge liée au chiffrement et au déchiffrement.\n- **RSA** est une norme éprouvée.\n- **ML-DSA** est un algorithme résistant aux attaques quantiques.\n- **PGP** repose sur un réseau de confiance plutôt que sur les hiérarchies de certificats X.509.",
       "tooltip.useSigningKeys": "Lors de la création de clés et de certificats pour la *Gestion Clés de Signature*, les certificats doivent être signés par une Autorité de Certification.\n\nIl est possible d'utiliser le certificat d'Autorité de Certification enregistré pour la *Gestion Clés SSL* comme Autorité de Certification racine pour les certificats utilisés pour signer les objets ^Inventaire|inventory^ lors du ^déploiement^.",
       "tooltip.distinguishedName": "Distinguished Name",
       "tooltip.privateKey": "Clé Privée",
@@ -3974,8 +3974,8 @@
       "label.issuer": "Èmetteur",
       "label.notBefore": "Pas avant",
       "label.notAfter": "Pas après",
-      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
-      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
+      "label.fingerprintSHA256": "Empreinte digitale (SHA-256)",
+      "label.fingerprintSHA1": "Empreinte digitale (SHA-1)",
       "label.signingCertificateExpiring": "Le Certificat de Signature arrive bientôt à expiration",
       "label.signingCertificateExpired": "Le Certificat de Signature a expiré",
       "message.signingCertificateExpiring": "Le Certificat de Signature de votre compte expire le {{date}}. Nombre de jours restants : {{days}}.",
@@ -5234,7 +5234,7 @@
     "label.historyDetails": "Details de l'Historique",
     "label.addBulkOrderToWorkflows": "Ajouter des Ordres en bloc",
     "label.segment": "Segment",
-    "label.segmentEnd": "Segment End",
+    "label.segmentEnd": "Segment-End",
     "label.magnetize": "Magnetiser",
     "label.includeChildren": "Magnétiser les ordres enfants ({{count}})",
     "label.releaseChildren": "Démagnétiser les ordres enfants ({{count}})",
