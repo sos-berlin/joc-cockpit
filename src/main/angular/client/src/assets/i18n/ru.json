@@ -3971,20 +3971,20 @@
       "tooltip.x509Certificate": "Сертификат X.509",
       "tooltip.keyExpiredOn": "Дата окончания срока действия",
       "tooltip.certificateExpiredOn": "Дата окончания срока действия сертификата",
-      "label.subject": "Subject",
-      "label.issuer": "Issuer",
-      "label.notBefore": "Not Before",
-      "label.notAfter": "Not After",
-      "label.fingerprintSHA256": "Fingerprint (SHA-256)",
-      "label.fingerprintSHA1": "Fingerprint (SHA-1)",
-      "label.signingCertificateExpiring": "Signing Certificate expires soon",
-      "label.signingCertificateExpired": "Signing Certificate has expired",
-      "message.signingCertificateExpiring": "The Signing Certificate of your account expires on {{date}}. Days remaining: {{days}}.",
-      "message.signingCertificateExpired": "The Signing Certificate of your account expired on {{date}}.",
-      "message.renewSigningCertificate": "Renew the Signing Certificate from the Signature Key Management tab of your Profile.",
-      "tooltip.issuer": "The Distinguished Name of the Certificate Authority that issued the Certificate",
-      "tooltip.notBefore": "Start of the Certificate's validity period",
-      "tooltip.fingerprint": "Hash value that uniquely identifies the Certificate",
+      "label.subject": "Кому выдан",
+      "label.issuer": "Кем выдан",
+      "label.notBefore": "Действителен с",
+      "label.notAfter": "Действителен до",
+      "label.fingerprintSHA256": "Отпечаток (SHA-256)",
+      "label.fingerprintSHA1": "Отпечаток (SHA-1)",
+      "label.signingCertificateExpiring": "Срок действия сертификата подписи скоро истекает",
+      "label.signingCertificateExpired": "Срок действия сертификата подписи истёк",
+      "message.signingCertificateExpiring": "Срок действия сертификата подписи вашей учётной записи истекает {{date}}. Осталось дней: {{days}}.",
+      "message.signingCertificateExpired": "Срок действия сертификата подписи вашей учётной записи истёк {{date}}.",
+      "message.renewSigningCertificate": "Продлите сертификат подписи на странице «Управление ключами подписи» в своём профиле.",
+      "tooltip.issuer": "Distinguished Name (уникальное имя) центра сертификации, выдавшего сертификат",
+      "tooltip.notBefore": "Начало периода действия сертификата",
+      "tooltip.fingerprint": "Хеш-значение, однозначно идентифицирующее сертификат",      
       "popup.deleteSubmissions": "Вы уверены, что хотите удалить сертификат?"
     },
     "gitManagement": {
@@ -4345,7 +4345,7 @@
       "lognotification": "Служба 'Уведомления по журналу'",
       "identityService": "Службы идентификации",
       "kiosk": "Режим киоска",
-      "certificates": "Certificates"
+      "certificates": "Сертификаты"
     },
     "label.name": "Название",
     "label.default": "По умолчанию",
@@ -4593,11 +4593,11 @@
       "view_history_orders_duration": "Длительность отображения раздела *ИСТОРИЯ -> Задания* в режиме киоска в секундах.\n\nЗначение 0 исключает раздел из режима киоска.\n\nПри значении >10 раздел отображается в режиме киоска."
     },
     "certificates": {
-      "group.certificateExpiration": "Certificate Expiration Alert",
-      "label.ssl_certificate_expiration": "SSL Certificate Expiration",
-      "label.signing_certificate_expiration": "Signing Certificate Expiration",
-      "ssl_certificate_expiration": "ssl_certificate_expiration",
-      "signing_certificate_expiration": "signing_certificate_expiration"
+      "group.certificateExpiration": "Предупреждение об истечении срока действия сертификата",
+      "label.ssl_certificate_expiration": "Срок до истечения действия SSL-сертификатов",
+      "label.signing_certificate_expiration": "Срок до истечения действия сертификатов подписи",
+      "ssl_certificate_expiration": "Количество оставшихся дней до истечения срока действия SSL-сертификатов. Если срок действия сертификата истекает в течение указанного периода, в пользовательском интерфейсе отображается предупреждение, видимое пользователям, которым предоставлено право на управление SSL-сертификатами.",
+      "signing_certificate_expiration": "Количество оставшихся дней до истечения срока действия сертификатов подписи. Если срок действия сертификата истекает в течение указанного периода, в пользовательском интерфейсе отображается предупреждение, видимое пользователю, которому назначен сертификат подписи."
     }
   },
   "user": {
