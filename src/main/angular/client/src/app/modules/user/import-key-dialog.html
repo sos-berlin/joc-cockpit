@@ -23,7 +23,7 @@
       @if (type !== 'certificate') {
         <div class="col-md-12">
           <div class="form-group row">
-            <div class="col-md-4 col-lg-3">{{ 'profile.keyManagement.label.keyAlgorithm' | translate }}</div>
+            <div class="col-md-4 col-lg-3" [appRichTooltip]="'profile.keyManagement.tooltip.keyAlgorithm' | translate">{{ 'profile.keyManagement.label.keyAlgorithm' | translate }}</div>
             <div class="col-md-8 col-lg-9">
               <nz-radio-group [(ngModel)]="key.keyAlg" name="alg">
                 <label nz-radio nzValue="ECDSA"><span>{{ 'profile.keyManagement.label.ecdsa' | translate }}</span></label>
@@ -31,10 +31,10 @@
                   <label nz-radio nzValue="RSA"><span>{{ 'profile.keyManagement.label.rsa' | translate }}</span></label>
                 }
                 @if (type === 'key') {
-                  <label nz-radio nzValue="PGP"><span>{{ 'profile.keyManagement.label.pgp' | translate }}</span></label>
+                  <label nz-radio nzValue="MLDSA"><span>{{ 'profile.keyManagement.label.mldsa' | translate }}</span></label>
                 }
                 @if (type === 'key') {
-                  <label nz-radio nzValue="MLDSA"><span>{{ 'profile.keyManagement.label.mldsa' | translate }}</span></label>
+                  <label nz-radio nzValue="PGP"><span>{{ 'profile.keyManagement.label.pgp' | translate }}</span></label>
                 }
               </nz-radio-group>
             </div>
