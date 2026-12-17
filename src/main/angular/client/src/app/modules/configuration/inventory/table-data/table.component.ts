@@ -372,13 +372,8 @@ export class TableComponent implements OnChanges, OnDestroy {
           nzMaskClosable: false
         }).afterClose.subscribe(result => {
           if (result) {
-            this.removeApiCall(object, {
-              comment: result.comment,
-              timeSpent: result.timeSpent,
-              ticketLink: result.ticketLink
-            });
+            this.removeWithDependencies(result);
           }
-
         });
       }
     }
@@ -533,6 +528,30 @@ export class TableComponent implements OnChanges, OnDestroy {
 
   private removeApiCall(object: any, auditLog: any): void {
     this.deleteAPICall('remove', object, auditLog);
+  }
+
+  private removeWithDependencies(result: any): void {
+    const objects = Array.from(this.mapOfCheckedId.values()).map((item: any) => ({
+      objectType: item.objectType,
+      path: item.path
+    }));
+    if (objects.length === 0) {
+      return;
+    }
+    const revokeRecallObjects = this.inventoryService.applyRemoveDependencies(result.selectedObjects, objects);
+    if (revokeRecallObjects.length > 0) {
+      this.inventoryService.revokeRecallDependencies(revokeRecallObjects, this.getAllowedControllerOnly().selected);
+    }
+    const request: any = {
+      objects,
+      auditLog: result.auditLog
+    };
+    if (result.cancelOrdersDateFrom) {
+      request.cancelOrdersDateFrom = result.cancelOrdersDateFrom;
+    }
+    this.coreService.post('inventory/remove', request).subscribe(() => {
+      this.updateList(null, 'remove');
+    });
   }
 
   deleteDraft(object: any): void {

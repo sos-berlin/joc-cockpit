@@ -2430,7 +2430,7 @@ export class DeployComponent {
     if (!this.isDeleted && !this.releasable) {
       obj.withoutDrafts = !this.filter.draft;
       if (!this.isRevoke) {
-        obj.withoutDeployed = !this.filter.deploy;
+        obj.withoutDeployed = false;
       }
     }
     if (this.isSelectedObjects) {
@@ -4831,10 +4831,15 @@ export class DeployComponent {
 
   getSelectedObjects(): any[] {
     const selectedObjects = [];
+    const draftDependencyIds = this.isRemove ? this.getDraftDependencyIds() : null;
 
     Object.keys(this.affectedObjectsByType).forEach(type => {
       this.affectedObjectsByType[type].forEach(obj => {
-        selectedObjects.push(obj);
+        if (draftDependencyIds && !draftDependencyIds.has(obj.id)) {
+          selectedObjects.push({...obj, noRevokeRecall: true});
+        } else {
+          selectedObjects.push(obj);
+        }
       });
     });
 
@@ -4865,6 +4870,38 @@ export class DeployComponent {
     }
 
     return selectedObjects;
+  }
+
+  private getDraftDependencyIds(): Set<any> {
+    const ids = new Set<any>();
+    const requestedItemIds = this.dependencies?.requestedItems || [];
+    const objectsMap = this.dependencies?.objects || {};
+    const deployedNodeKeys = this.collectDeployedNodeKeys(this.nodes);
+    requestedItemIds.forEach((objectId: any) => {
+      const dep = objectsMap[objectId];
+      if (!dep || deployedNodeKeys.has(dep.objectType + ':' + dep.name)) {
+        return;
+      }
+      [...(dep.enforcedReferencedBy || []), ...(dep.referencedBy || [])].forEach((refById: any) => {
+        const refObj = objectsMap[refById];
+        if (refObj) {
+          ids.add(refObj.id);
+        }
+      });
+    });
+    return ids;
+  }
+
+  private collectDeployedNodeKeys(nodes: any[], keys = new Set<string>()): Set<string> {
+    (nodes || []).forEach(node => {
+      if (node.type && node.deployed) {
+        keys.add(node.type + ':' + node.name);
+      }
+      if (node.children && node.children.length > 0) {
+        this.collectDeployedNodeKeys(node.children, keys);
+      }
+    });
+    return keys;
   }
 
   getDeploymentVersion(e: NzFormatEmitEvent): void {
@@ -15809,70 +15846,7 @@ export class InventoryComponent {
   }
 
   revokeRecallDependencies(objects): void {
-    const revokeObjectTypes = ['WORKFLOW', 'JOBRESOURCE', 'LOCK', 'NOTICEBOARD', 'FILEORDERSOURCE'];
-
-    const revokeObjects = [];
-    const recallObjects = [];
-
-    objects.forEach(obj => {
-      if (revokeObjectTypes.includes(obj.objectType)) {
-        revokeObjects.push({
-          objectType: obj.objectType,
-          path: obj.path
-        });
-      } else {
-        recallObjects.push({
-          objectType: obj.objectType,
-          path: obj.path
-        });
-      }
-    });
-
-    // Generate ONE transactionId only when both Revoke and Recall fire together
-    const txId = (revokeObjects.length > 0 && recallObjects.length > 0)
-      ? this.coreService.create_UUID() : undefined;
-
-    if (revokeObjects.length > 0) {
-      this.callRevokeAPI(revokeObjects, txId);
-    }
-
-    if (recallObjects.length > 0) {
-      this.callRecallAPI(recallObjects, txId);
-    }
-  }
-
-  callRevokeAPI(objects, transactionId?: string): void {
-    const payload: any = {
-      controllerIds: [this.getAllowedControllerOnly().selected],
-      deployConfigurations: objects.map(obj => ({
-        configuration: {
-          path: obj.path,
-          objectType: obj.objectType
-        }
-      }))
-    };
-
-    if (transactionId) payload.transactionId = transactionId;
-    this.coreService.post('inventory/deployment/revoke', payload).subscribe({
-      next: (res) => {
-      },
-      error: (err) => {
-      }
-    });
-  }
-
-  callRecallAPI(objects, transactionId?: string): void {
-    const payload: any = {
-      releasables: objects
-    };
-
-    if (transactionId) payload.transactionId = transactionId;
-    this.coreService.post('inventory/releasables/recall', payload).subscribe({
-      next: (res) => {
-      },
-      error: (err) => {
-      }
-    });
+    this.inventoryService.revokeRecallDependencies(objects, this.getAllowedControllerOnly().selected);
   }
 
 
