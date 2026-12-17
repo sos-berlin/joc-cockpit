@@ -1,6 +1,7 @@
 import {Injectable} from '@angular/core';
 import {sortBy, groupBy} from 'underscore';
 import {InventoryObject} from '../../../models/enums';
+import {CoreService} from '../../../services/core.service';
 
 
 @Injectable()
@@ -10,7 +11,90 @@ export class InventoryService {
   };
   agentList: any = [];
 
-  constructor() {
+  constructor(private coreService: CoreService) {
+  }
+
+  applyRemoveDependencies(selectedObjects: any[], objects: any[]): any[] {
+    const revokeRecallObjects = [];
+    (selectedObjects || []).forEach((dep) => {
+      if (dep.released || dep.deployed) {
+        const item = {objectType: dep.objectType, path: dep.path};
+        if (dep.selected) {
+          if (!objects.some(obj => obj.path === item.path && obj.objectType === item.objectType)) {
+            objects.push(item);
+          }
+        } else if (!dep.noRevokeRecall) {
+          revokeRecallObjects.push(item);
+        }
+      }
+    });
+    return revokeRecallObjects;
+  }
+
+  revokeRecallDependencies(objects: any[], controllerId: string): void {
+    const revokeObjectTypes = ['WORKFLOW', 'JOBRESOURCE', 'LOCK', 'NOTICEBOARD', 'FILEORDERSOURCE'];
+
+    const revokeObjects = [];
+    const recallObjects = [];
+
+    objects.forEach(obj => {
+      if (revokeObjectTypes.includes(obj.objectType)) {
+        revokeObjects.push({
+          objectType: obj.objectType,
+          path: obj.path
+        });
+      } else {
+        recallObjects.push({
+          objectType: obj.objectType,
+          path: obj.path
+        });
+      }
+    });
+
+    const txId = (revokeObjects.length > 0 && recallObjects.length > 0)
+      ? this.coreService.create_UUID() : undefined;
+
+    if (revokeObjects.length > 0) {
+      this.callRevokeAPI(revokeObjects, controllerId, txId);
+    }
+
+    if (recallObjects.length > 0) {
+      this.callRecallAPI(recallObjects, txId);
+    }
+  }
+
+  private callRevokeAPI(objects: any[], controllerId: string, transactionId?: string): void {
+    const payload: any = {
+      controllerIds: [controllerId],
+      deployConfigurations: objects.map(obj => ({
+        configuration: {
+          path: obj.path,
+          objectType: obj.objectType
+        }
+      }))
+    };
+
+    if (transactionId) payload.transactionId = transactionId;
+    this.coreService.post('inventory/deployment/revoke', payload).subscribe({
+      next: () => {
+      },
+      error: () => {
+      }
+    });
+  }
+
+  private callRecallAPI(objects: any[], transactionId?: string): void {
+    const payload: any = {
+      releasables: objects
+    };
+
+    if (transactionId) payload.transactionId = transactionId;
+    this.coreService.post('inventory/releasables/recall', payload).subscribe({
+      next: () => {
+      },
+      error: () => {
+      }
+    });
   }
 
   sortList(arr: any[]): any {
