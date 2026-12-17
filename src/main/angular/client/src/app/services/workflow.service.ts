@@ -3451,15 +3451,18 @@ export class WorkflowService {
           break;
 
         case 'MonthlyLastDatePeriod':
-          const lastDay = Math.floor(Math.abs(admissionPeriod.lastSecondOfMonth) / (24 * 3600));
+          // lastSecondOfMonth = -(day * 86400) + startTime, day 1 = last day (see addMonthdayFrequency):
+          // decode with the signed value, Math.abs() would mirror the time (16:00 -> 08:00)
+          const lastDayIndex = Math.floor((admissionPeriod.lastSecondOfMonth || 0) / (24 * 3600));
+          const lastDay = -lastDayIndex;
           periodItem = {
             day: lastDay.toString(),
-            lastSecondOfMonth: admissionPeriod.lastSecondOfMonth,
-            frequency: this.getMonthDays(-lastDay, true),
+            lastSecondOfMonth: lastDayIndex * 24 * 3600,
+            frequency: this.getMonthDays(-(lastDay - 1), true),
             periods: []
           };
 
-          const lastMonthRelativeStartTime = Math.abs(admissionPeriod.lastSecondOfMonth) - (lastDay * 24 * 3600);
+          const lastMonthRelativeStartTime = (admissionPeriod.lastSecondOfMonth || 0) - (lastDayIndex * 24 * 3600);
           periodItem.periods.push({
             startTime: lastMonthRelativeStartTime,
             duration: admissionPeriod.duration,
@@ -3469,23 +3472,23 @@ export class WorkflowService {
 
         case 'MonthlyWeekdayPeriod':
         case 'MonthlyLastWeekdayPeriod':
-          const isLast = admissionPeriod.TYPE === 'MonthlyLastWeekdayPeriod';
-          const weekdayIndex = Math.floor(Math.abs(admissionPeriod.secondOfWeeks) / (24 * 3600)) % 7 + 1;
-          const weekNumber = Math.floor(Math.abs(admissionPeriod.secondOfWeeks) / (7 * 24 * 3600)) + 1;
-
-
-          const baseSecondOfWeeks = Math.floor(Math.abs(admissionPeriod.secondOfWeeks) / (24 * 3600)) * (24 * 3600);
+          // secondOfWeeks = weekDay * 86400 + (week - (week > 0 ? 1 : 0)) * 7 * 86400 + startTime,
+          // weekDay 0 = Monday, week 1..4 or -1..-4 (see addSpecificWeekdayFrequency):
+          // decode with the signed value, Math.abs() would mirror weekday and time for "last" weeks
+          const weekDayIndex = Math.floor((admissionPeriod.secondOfWeeks || 0) / (24 * 3600));
+          const weekOffset = Math.floor(weekDayIndex / 7);
+          const weekDay = weekDayIndex - (weekOffset * 7);
+          const week = weekOffset >= 0 ? weekOffset + 1 : weekOffset;
 
           periodItem = {
-            specificWeekDay: weekdayIndex,
-            specificWeek: isLast ? -weekNumber : weekNumber,
-            secondOfWeeks: admissionPeriod.secondOfWeeks < 0 ? -baseSecondOfWeeks : baseSecondOfWeeks,
-            frequency: this.getSpecificDay(isLast ? -weekNumber : weekNumber) + ' ' + this.getStringDayRes(weekdayIndex),
+            specificWeekDay: weekDay,
+            specificWeek: week,
+            secondOfWeeks: weekDayIndex * 24 * 3600,
+            frequency: this.getSpecificDay(week) + ' ' + this.getStringDayRes(weekDay),
             periods: []
           };
 
-          const weekdayRelativeStartTime = Math.abs(admissionPeriod.secondOfWeeks) -
-            (Math.floor(Math.abs(admissionPeriod.secondOfWeeks) / (24 * 3600)) * 24 * 3600);
+          const weekdayRelativeStartTime = (admissionPeriod.secondOfWeeks || 0) - (weekDayIndex * 24 * 3600);
           periodItem.periods.push({
             startTime: weekdayRelativeStartTime,
             duration: admissionPeriod.duration,
@@ -3612,7 +3615,7 @@ export class WorkflowService {
   getAdmissionFrequencyText(period: any, monthNumbers: number[]): string {
     const monthText = this.getMonths(monthNumbers);
     if (period.specificWeekDay !== undefined && period.specificWeek !== undefined) {
-      const weekDay = this.getStringDayRes(period.specificWeekDay - 1);
+      const weekDay = this.getStringDayRes(period.specificWeekDay);
 
       const weekPosition = this.getSpecificDay(period.specificWeek);
       return `${weekPosition} ${weekDay} of ${monthText}`;
@@ -3620,7 +3623,9 @@ export class WorkflowService {
     } else if (period.secondOfMonth !== undefined || period.lastSecondOfMonth !== undefined) {
       const isLast = period.lastSecondOfMonth !== undefined;
       const dayNumber = Math.abs(parseInt(period.day, 10));
-      const dayText = this.formatDayText(dayNumber, isLast);
+      // for last days: day 1 = last day, day 2 = 1st last day (button "-1") ...
+      const dayText = isLast ? (dayNumber <= 1 ? 'last day' : this.formatDayText(dayNumber - 1, true))
+        : this.formatDayText(dayNumber, isLast);
 
       return `${dayText} on ${monthText}`;
 
