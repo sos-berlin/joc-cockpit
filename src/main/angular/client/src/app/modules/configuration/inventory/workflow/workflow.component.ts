@@ -1587,7 +1587,9 @@ export class AdmissionTimeComponent {
         return;
       }
     } else {
-      periodData = this.createAndProcessPeriods(p, periods);
+      // Editing an entry with the pencil: a new time replaces the entry's old times (not added)
+      const editedFrequency = (p && this._temp && this.isEdit) ? this._temp.frequency : undefined;
+      periodData = this.createAndProcessPeriods(p, periods, editedFrequency);
     }
 
     if (periodData && periodData.length > 0) {
@@ -1604,6 +1606,14 @@ export class AdmissionTimeComponent {
             // Only remove if _temp is valid
             if (this._temp) {
               this.removeFromRestrictedScheme(indexToUpdate, [this._temp]);
+            }
+            // The list is empty when a restricted entry is edited: load the existing regular
+            // entries first, otherwise they are overwritten by the new entry on close
+            if (!this.data.periodList || this.data.periodList.length === 0) {
+              this.data.periodList = [];
+              if (this.job.admissionTimeScheme.periods && this.job.admissionTimeScheme.periods.length > 0) {
+                this.workflowService.convertSecondIntoWeek(this.job.admissionTimeScheme, this.data.periodList, this.days, {});
+              }
             }
             this.addToRegularPeriods(periodData);
             this.forceChangeDetection();
@@ -1632,6 +1642,10 @@ export class AdmissionTimeComponent {
 
           if (this.data.periodList && this.data.periodList[this.index]) {
             this.data.periodList.splice(this.index, 1);
+            // The cleanup on close skips an empty list, so the moved entry would stay in periods
+            if (this.data.periodList.length === 0) {
+              this.job.admissionTimeScheme.periods = [];
+            }
           }
 
           this.addToRestrictedScheme(periodData);
@@ -1676,8 +1690,9 @@ export class AdmissionTimeComponent {
     this.data.periodList.splice(index, 1);
     let insertAt = index;
     periodData.forEach(newPeriod => {
+      // day is a number in entries loaded from the JSON and a string in entries built by the form
       const existingIndex = this.data.periodList.findIndex(existing =>
-        existing.day === newPeriod.day &&
+        String(existing.day) === String(newPeriod.day) &&
         existing.frequency === newPeriod.frequency &&
         existing.secondOfWeek === newPeriod.secondOfWeek
       );
@@ -2570,9 +2585,16 @@ export class AdmissionTimeComponent {
   }
 
 
-  private createAndProcessPeriods(p, periods): any[] {
+  /**
+   * @param excludeFrequency frequency of the entry being edited: its old periods are not copied,
+   *                         so a new time replaces them instead of being added
+   */
+  private createAndProcessPeriods(p, periods, excludeFrequency?: string): any[] {
     const periodData = [];
-    const temp = this.coreService.clone(this.data.periodList || []);
+    let temp = this.coreService.clone(this.data.periodList || []);
+    if (excludeFrequency !== undefined) {
+      temp = temp.filter(item => item.frequency !== excludeFrequency);
+    }
 
     const finalPeriods = p ? [p] : periods;
 
