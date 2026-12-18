@@ -9,6 +9,29 @@
   ],
   "breakingChanges": [
     {
+      "JOC-2297": {
+        "title": "Drop consideration of non-existing month days ",
+        "releases": [
+          "2.8.6",
+          "2.9.2"
+        ],
+        "permissions": [
+          "sos:products:joc:inventory:manage"
+        ]
+      }
+    },
+    {
+      "JOC-2298": {
+        "title": "Limit endpoint status information for unauthorized access",
+        "releases": [
+          "2.7.10",
+          "2.8.6",
+          "2.9.2"
+        ],
+        "permissions": []
+      }
+    },
+    {
       "JOC-2290": {
         "title": "Switch the default value of the \"remember me\" setting to false",
         "releases": [
