@@ -3859,7 +3859,7 @@
       "tooltip.magnetWindow": "Specifies the max. number of instructions such as jobs that are displayed before and after the current position of a magnetized ^Order^.",
       "tooltip.magnetAutoStates": "^Order^s are magnetized automatically for the given Order states.",
       "tooltip.magnetAutoIncludeChildren": "If a Parent ^Order^ is magnetized, then the same applies to Child Orders.",
-      "tooltip.workflowLayoutMode": "JOC Cockpit offers the following layouts:\n- **Indentend Layout** displays left-oriented instructions with indentation for nesting levels.\n- *Classic Layout** displays centered instructions without indentation.\n\nUsers can combine both layouts with vertical and horizontal orientation.\n\nFor example, deeply nested ^Fork Instruction^s are best displayed from **Indented Layout** with horizontal orientation.",
+      "tooltip.workflowLayoutMode": "JOC Cockpit offers the following layouts:\n- **Indentend Layout** displays left-oriented instructions with indentation for nesting levels.\n- **Classic Layout** displays centered instructions without indentation.\n\nUsers can combine both layouts with vertical and horizontal orientation.\n\nFor example, deeply nested ^Fork Instruction^s are best displayed from **Indented Layout** with horizontal orientation.",
       "tooltip.dependencyNoticeLimit": "The DAILY PLAN->Dependencies view offers monitoring critical paths of ^Worfklow^s synchronized by ^Notice Board^s. The view displays ^Notice^s that are posted and received.\n\nUsers can limit the number of Notices displayed. If the limit is reached the *show more* option can be used to display all Notices."
     },
     "permission": {
