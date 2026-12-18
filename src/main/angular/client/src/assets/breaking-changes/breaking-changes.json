@@ -28,7 +28,9 @@
           "2.8.6",
           "2.9.2"
         ],
-        "permissions": []
+        "permissions": [
+          "sos:products:controller:view"
+        ]
       }
     },
     {
