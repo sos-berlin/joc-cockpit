@@ -9,10 +9,9 @@ import {AuthService} from '../guard/auth.service';
 import {
   BREAKING_CHANGES_URL,
   CHANGE_MANAGEMENT_URL,
-  getBreakingChangesGotIt,
   getRelease,
   hasBreakingChangePermission,
-  isBreakingChangeForUpgrade,
+  isNewInRelease,
   parseBreakingChanges
 } from './breaking-changes';
 
@@ -288,8 +287,8 @@ export class InfoMenuComponent {
       });
   }
 
-  // Same selection as the automatic pop-up (LayoutComponent.openBreakingChangesModal), but read-only:
-  // the dialog shows only Close and nothing is stored on close.
+  // Read-only list of the breaking changes new in the running release. "Got it" is not considered,
+  // so the changes stay visible after the automatic pop-up was acknowledged; nothing is stored on close.
   showBreakingChanges(): void {
     forkJoin([
       this.coreService.get('version.json'),
@@ -300,24 +299,22 @@ export class InfoMenuComponent {
         if (!release) {
           return;
         }
-        getBreakingChangesGotIt(this.coreService, (acknowledgedRelease: string) => {
-          const permission = JSON.parse(this.authService.permission || '{}');
-          const changes = parseBreakingChanges(breakingChangesData).filter(change => isBreakingChangeForUpgrade(change, acknowledgedRelease, release)
-            && change.permissions.some(path => hasBreakingChangePermission(permission, path)));
-          this.modal.create({
-            nzTitle: undefined,
-            nzContent: BreakingChangesComponent,
-            nzClassName: 'w-760',
-            nzData: {
-              version: release,
-              changes,
-              manual: true
-            },
-            nzFooter: null,
-            nzAutofocus: null,
-            nzClosable: false,
-            nzMaskClosable: false
-          });
+        const permission = JSON.parse(this.authService.permission || '{}');
+        const changes = parseBreakingChanges(breakingChangesData).filter(change => isNewInRelease(change, release)
+          && change.permissions.some(path => hasBreakingChangePermission(permission, path)));
+        this.modal.create({
+          nzTitle: undefined,
+          nzContent: BreakingChangesComponent,
+          nzClassName: 'w-760',
+          nzData: {
+            version: release,
+            changes,
+            manual: true
+          },
+          nzFooter: null,
+          nzAutofocus: null,
+          nzClosable: false,
+          nzMaskClosable: false
         });
       }, error: () => {
       }

@@ -49,6 +49,14 @@ export function isBreakingChangeForUpgrade(change: BreakingChange, acknowledgedR
   return isIncludedInRelease(change, currentRelease) && !isIncludedInRelease(change, acknowledgedRelease);
 }
 
+// A change is new in a release if the release is one of its listed releases, e.g. 2.9.2 for ["2.8.6", "2.9.2"]
+export function isNewInRelease(change: BreakingChange, release: string): boolean {
+  if (!release) {
+    return false;
+  }
+  return change.releases.map(getRelease).some(r => !!r && compareReleases(r, release) === 0);
+}
+
 export function hasBreakingChangePermission(permission: any, path: string): boolean {
   const parts = (path || '').split(':');
   if (!permission || parts.length < 4 || parts[0] !== 'sos' || parts[1] !== 'products') {
