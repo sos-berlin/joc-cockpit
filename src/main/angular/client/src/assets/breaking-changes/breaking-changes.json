@@ -9,7 +9,7 @@
   ],
   "breakingChanges": [
     {
-      "JOC-2297": {
+      "JS-2297": {
         "title": "Drop consideration of non-existing month days ",
         "releases": [
           "2.8.6",
@@ -21,7 +21,7 @@
       }
     },
     {
-      "JOC-2298": {
+      "JS-2298": {
         "title": "Limit endpoint status information for unauthorized access",
         "releases": [
           "2.7.10",
