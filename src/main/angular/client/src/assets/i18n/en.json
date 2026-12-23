@@ -1378,7 +1378,6 @@
     "dependencies.message.posterCriticalLater": "{{blocker}} has an Order in state: {{state}}. No Notice will be posted until the Order state is changed, so {{blocked}} will wait.",
     "dependencies.message.cannotComplete": "{{count}} Critical Paths cannot complete: a dependency has no matching Order.",
     "dependencies.message.cannotCompleteOne": "1 Critical Path cannot complete: a dependency has no matching Order.",
-    "dependencies.state.action": "Action required",
     "dependencies.state.expecting": "Expecting",
     "dependencies.state.normal": "Normal",
     "dependencies.state.none": "Missing Order",

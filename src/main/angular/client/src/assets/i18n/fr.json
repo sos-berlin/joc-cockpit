@@ -1378,7 +1378,6 @@
     "dependencies.message.posterCriticalLater": "{{blocker}} a un Ordre en état: {{state}}. Aucune Annonce sera affichée avant que l'état de l'Ordre sera modifié, donc {{blocked}} attend.",
     "dependencies.message.cannotComplete": "{{count}} Chemins Critiques ne peuvent pas être resolus: une dépendance n'a pas d'Ordre correspondant.",
     "dependencies.message.cannotCompleteOne": "1 Chemin Critique ne peut pas être resolu: une dépendance n'a pas d'Ordre correspondant.",
-    "dependencies.state.action": "Intervention demandée",
     "dependencies.state.expecting": "En attente",
     "dependencies.state.normal": "Normal",
     "dependencies.state.none": "Aucun Ordre",
