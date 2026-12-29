@@ -23,21 +23,34 @@
       <div class="form-group row">
         <label class="col-sm-3 form-control-label">
           <span [appRichTooltip]="'user.tooltip.folders' | translate">{{ 'user.label.folders' | translate }}</span>
-          @if (folderObj.paths.length===0) {
-            <sup class="text-danger text-sm">*</sup>
-          }
         </label>
-        <div [ngClass]="{'has-error' : ((folder.dirty || folder.touched) && folder.invalid)}" class="col-sm-8">
-          <input #folder="ngModel" [(ngModel)]="currentFolder.folder" [required]="(folderObj.paths.length===0) ? true : false" class="form-control"
-                 name="name" placeholder="{{'user.placeholder.folderPath' | translate}}"
-                 type="text"/>
-          @if (folder.invalid && (folder.dirty || folder.touched)) {
-            <div class="text-danger help-block">
-              @if (folder.errors['required']) {
-                <div>{{ 'common.message.requiredError' | translate }}</div>
-              }
-            </div>
-          }
+        <div class="col-sm-8">
+          <nz-tree-select
+            #treeSelectCtrl
+            (keypress)="onEditKeyPress($event)"
+            [(ngModel)]="currentFolder.folder"
+            [nzDisplayWith]="displayWith"
+            [nzDropdownStyle]="{ 'max-height': '300px' }"
+            [nzHideUnMatched]="true"
+            [nzNodes]="nodes"
+            [nzPlaceHolder]="'common.placeholder.selectFromTree' | translate"
+            name="folder"
+            nzShowSearch
+          >
+            <ng-template #nzTreeTemplate let-node>
+              <div (click)="(node.isSelected || node.isDisabled) && $event.stopPropagation()" class="node-wrapper w-93">
+                <div [class.node-content-wrapper-active]="node.isSelected" [class.text-muted]="node.isDisabled" class="node-content-wrapper">
+                  <i [nzType]="node.isExpanded ? 'folder-open' : 'folder'" class="w-14" nz-icon></i>
+                  {{node.origin.name}}
+                  @if (node.origin.notExist) {
+                    <span class="m-l-sm label bg-danger">{{ 'user.label.folderNotExist' | translate }}</span>
+                  }
+                </div>
+              </div>
+            </ng-template>
+          </nz-tree-select>
+          <i [appRichTooltip]="'user.tooltip.toAddNonExistFolders' | translate"
+             aria-hidden="true" class="cursor pos-abt m-l-sm m-t-sm fa fa-info-circle"></i>
         </div>
       </div>
     }

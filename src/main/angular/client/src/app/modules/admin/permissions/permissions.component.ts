@@ -257,6 +257,48 @@ export class FolderModalComponent {
     }
   }
 
+  onEditKeyPress($event): void {
+    if ($event.which === 13 || $event.which === 32) {
+      let path = ($event.target.value || '').trim();
+      if (path) {
+        if (path.substring(0, 1) !== '/') {
+          path = '/' + path;
+        }
+        if (!this.isAssigned(path)) {
+          this.currentFolder.folder = path;
+          this.addMissingNode(path);
+          this.treeSelectCtrl.closeDropdown();
+        }
+      }
+      $event.preventDefault();
+    }
+  }
+
+  private isAssigned(path: string): boolean {
+    return path !== this.currentFolder.folderName && (this.folderArr || []).some((item) => (item.folder || '/') === path);
+  }
+
+  private disableAssignedNodes(nodes: any[]): void {
+    nodes.forEach((node) => {
+      node.disabled = this.isAssigned(node.key);
+      this.disableAssignedNodes(node.children || []);
+    });
+  }
+
+  private addMissingNode(path: string): void {
+    const exists = (nodes: any[]): boolean => nodes.some((node) => node.key === path || exists(node.children || []));
+    if (path && !exists(this.nodes)) {
+      this.nodes = [...this.nodes, {
+        name: path,
+        title: path,
+        key: path,
+        isLeaf: true,
+        notExist: true,
+        path
+      }];
+    }
+  }
+
   private getFolderTree(): void {
     this.coreService.post('tree', {
       forDescriptors: true,
@@ -266,6 +308,10 @@ export class FolderModalComponent {
       this.nodes = this.coreService.prepareTree(res, true);
       if (this.nodes.length > 0) {
         this.nodes[0].expanded = true;
+      }
+      if (!this.newFolder) {
+        this.disableAssignedNodes(this.nodes);
+        this.addMissingNode(this.currentFolder.folder);
       }
       this.cdr.markForCheck();
     });

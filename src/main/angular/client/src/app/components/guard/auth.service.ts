@@ -131,7 +131,7 @@ export class AuthService {
           }
         } else {
           if (permission.currentController && (permission.currentController.agents.view || permission.currentController.locks.view
-            || permission.joc.calendars.view || permission.joc.documentations.view)) {
+            || permission.currentController.noticeBoards.view || permission.joc.calendars.view || permission.joc.documentations.view)) {
             ifPermissionPassed = true;
           }
         }
