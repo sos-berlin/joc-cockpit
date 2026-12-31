@@ -113,7 +113,7 @@
             <button (click)="terminateAllOrder()" *ngIf="object.isTerminate && permission.currentController.orders"
                   class="btn btn-grey btn-sm m-l-12"><i class="fa fa-trash p-r-xs"></i>
             <span class="hidden-sm-down" translate>order.button.leaveWorkflow</span></button>
-            <button nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu" *ngIf="permission.currentController.orders.suspendResume" class="btn btn-grey btn-sm m-l-12">
+            <button nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu" *ngIf="!object.isAllFailed && permission.currentController.orders.suspendResume" class="btn btn-grey btn-sm m-l-12">
               <i class="fa fa-stop p-r-xs"></i>
               <span class="hidden-sm-down" translate>order.button.suspend</span>
             </button>

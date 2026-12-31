@@ -573,7 +573,8 @@ export class OrderOverviewComponent {
     isPrompt: false,
     isSuspendSoftly: false,
     isSuspendReset: false,
-    isSuspendWithResetAndKill: false
+    isSuspendWithResetAndKill: false,
+    isAllFailed: false
   };
 
   filterBtn: any = [
@@ -1426,6 +1427,8 @@ export class OrderOverviewComponent {
     if (count == this.object.mapOfCheckedId.size && this.object.mapOfCheckedId.size > 0) {
       this.object.isPrompt = true;
     }
+    this.object.isAllFailed = this.object.mapOfCheckedId.size > 0
+      && Array.from(this.object.mapOfCheckedId.values()).every((order: any) => order.state?._text === 'FAILED');
     this.object.indeterminate = this.object.mapOfCheckedId.size > 0 && !this.object.checked;
   }
 
@@ -1691,7 +1694,8 @@ export class OrderOverviewComponent {
       isPrompt: false,
       isSuspendSoftly: false,
       isSuspendReset: false,
-      isSuspendWithResetAndKill: false
+      isSuspendWithResetAndKill: false,
+      isAllFailed: false
     };
   }
 
