@@ -184,7 +184,7 @@
                         class="btn btn-grey btn-sm m-l-12"><i class="fa fa-trash p-r-xs"></i>
                   <span class="hidden-sm-down">{{ 'order.button.leaveWorkflow' | translate }}</span></button>
               }
-              @if (permission.currentController.orders.suspendResume) {
+              @if (!object.isAllFailed && permission.currentController.orders.suspendResume) {
                 <button nz-dropdown nzTrigger="click" [nzDropdownMenu]="menu" class="btn btn-grey btn-sm m-l-12">
                   <i class="fa fa-stop p-r-xs"></i>
                   <span class="hidden-sm-down">{{ 'order.button.suspend' | translate }}</span>
